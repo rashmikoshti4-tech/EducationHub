@@ -19,7 +19,7 @@ A unified **Web and Mobile Application** designed to solve real-world communicat
 ### 3. Notice Board & Action Center
 * **Centralized Home Dashboard:** Circulars and notices from the college administration appear directly on the main dashboard.
 * **Important Updates:** Displays timetables, schedules, events, programs, and exam notices.
-* **Targeted Messaging:** Admins can send notices to everyone using **Select All** or select specific individuals (1 or 2 people/students) to send targeted alerts.
+* **Targeted Messaging:** Admins can send notices to everyone using **Select All** or select specific individuals (1 or 2 people/students) to send targeted alerts....
 
 ### 4. Faculty-Student Communication & Material Sharing
 * **Subject-Based Access:** Faculty are assigned specific subjects so they can communicate directly with students enrolled in those classes.
@@ -27,20 +27,20 @@ A unified **Web and Mobile Application** designed to solve real-world communicat
 
 ### 5. Private / Individual Marks Sharing
 * **Confidential Results:** After checking exam papers, faculty can publish marks directly on the platform so no student can see anyone else's scores.
-* **Direct Delivery:** Each student privately receives only their own marks.
+* **Direct Delivery:** Each student privately receives only their own marks....
 
 ### 6. Parents Dashboard & Monthly Reports
 * **Transparent Tracking:** Many students do not show their results at home; this dashboard gives parents clear visibility into their child's academic progress.
-* **Complete Overview:** Parents can view monthly attendance (days present/absent), exam results, grades, and communicate via chat right from their login.
+* **Complete Overview:** Parents can view monthly attendance (days present/absent), exam results, grades, and communicate via chat right from their login.....
 
 ### 7. System Architecture & Additional Features
 * **Cross-Platform Sync:** Both the **Web Portal** and **Mobile App** are fully connected and synced in real time.
-* **Practical Problem-Solving:** Built to solve the everyday operational gaps faced by students, faculty, and college staff.
-* **Future Enhancements:** Once the core objectives are built on a solid foundation, 3–5 extra value-adding features will be introduced step by step.
+* **Practical Problem-Solving:** Built to solve the everyday operational gaps faced by students, faculty, and college staff....
+* **Future Enhancements:** Once the core objectives are built on a solid foundation, 3–5 extra value-adding features will be introduced step by step....
 
 ---
 
 ## Next Steps
-* Database Schema & Tables Design
+* Database Schema & Tables Design.....
 * Screen / Page List (Web & Mobile)....
 * Step-by-Step Development Plan....  
