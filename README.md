@@ -42,5 +42,5 @@ A unified **Web and Mobile Application** designed to solve real-world communicat
 
 ## Next Steps
 * Database Schema & Tables Design
-* Screen / Page List (Web & Mobile)
-* Step-by-Step Development Plan
+* Screen / Page List (Web & Mobile)....
+* Step-by-Step Development Plan....  
