@@ -2,6 +2,10 @@ import { useState } from "react";
 import FacultyDashboard from "./components/FacultyDashboard";
 import StudentParentDashboard from "./components/StudentParentDashboard";
 import SmartAttendanceView from "./components/SmartAttendanceView";
+import MarksAndResultView from "./components/MarksAndResultView";
+import TargetedNoticeBoard from "./components/TargetedNoticeBoard";
+import LeaveManagementView from "./components/LeaveManagementView";
+import FeesHelpdeskAuditView from "./components/FeesHelpdeskAuditView";
 
 export default function App() {
   const [activeTab, setActiveTab] = useState("faculty-dash");
@@ -46,12 +50,62 @@ export default function App() {
         >
           Attendance (Student/Parent)
         </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("marks-faculty")}
+          style={{ padding: "6px 14px", cursor: "pointer", fontWeight: activeTab === "marks-faculty" ? "bold" : "normal" }}
+        >
+          Marks Entry (Faculty)
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("result-admin")}
+          style={{ padding: "6px 14px", cursor: "pointer", fontWeight: activeTab === "result-admin" ? "bold" : "normal" }}
+        >
+          Result Publish (Admin)
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("result-student")}
+          style={{ padding: "6px 14px", cursor: "pointer", fontWeight: activeTab === "result-student" ? "bold" : "normal" }}
+        >
+          Private Result (Student)
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("notices")}
+          style={{ padding: "6px 14px", cursor: "pointer", fontWeight: activeTab === "notices" ? "bold" : "normal" }}
+        >
+          Notice Board
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("leaves")}
+          style={{ padding: "6px 14px", cursor: "pointer", fontWeight: activeTab === "leaves" ? "bold" : "normal" }}
+        >
+          Leave Management
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("fees-audit")}
+          style={{ padding: "6px 14px", cursor: "pointer", fontWeight: activeTab === "fees-audit" ? "bold" : "normal" }}
+        >
+          Fees, Helpdesk &amp; Audit
+        </button>
       </div>
 
-      {activeTab === "faculty-dash" && <FacultyDashboard />}
+      {activeTab === "faculty-dash" && (
+        <FacultyDashboard onOpenAttendance={() => setActiveTab("att-faculty")} />
+      )}
       {activeTab === "student-dash" && <StudentParentDashboard roleLabel="Student" />}
       {activeTab === "att-faculty" && <SmartAttendanceView viewRole="faculty" />}
       {activeTab === "att-student" && <SmartAttendanceView viewRole="student" />}
+      {activeTab === "marks-faculty" && <MarksAndResultView viewRole="faculty" />}
+      {activeTab === "result-admin" && <MarksAndResultView viewRole="admin" />}
+      {activeTab === "result-student" && <MarksAndResultView viewRole="student" />}
+      {activeTab === "notices" && <TargetedNoticeBoard canPost={true} />}
+      {activeTab === "leaves" && <LeaveManagementView />}
+      {activeTab === "fees-audit" && <FeesHelpdeskAuditView />}
     </div>
   );
 }
