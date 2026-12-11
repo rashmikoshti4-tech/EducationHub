@@ -1,13 +1,20 @@
-
 # create your views here.
+from django.contrib.auth import get_user_model
+from django.shortcuts import get_object_or_404
 from rest_framework import status
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .serializers import LoginSerializer, RegisterSerializer
-from rest_framework.permissions import IsAuthenticated
-from django.shortcuts import get_object_or_404
+from .serializers import (
+    AdminUserApprovalSerializer,
+    LoginSerializer,
+    LogoutSerializer,
+    RegisterSerializer,
+    UserProfileSerializer,
+)
+
+User = get_user_model()
 
 
 # Handles one-time user registration with default PENDING_APPROVAL status
@@ -45,6 +52,7 @@ class LoginView(APIView):
         serializer.is_valid(raise_exception=True)
         return Response(serializer.validated_data, status=status.HTTP_200_OK)
 
+
 # Get current logged-in user profile
 class MeView(APIView):
     permission_classes = [IsAuthenticated]
@@ -63,6 +71,7 @@ class LogoutView(APIView):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response({"detail": "Logged out successfully."}, status=status.HTTP_200_OK)
+
 
 # Allow admin to approve or reject pending users
 class AdminUserApprovalView(APIView):
@@ -91,3 +100,4 @@ class AdminUserApprovalView(APIView):
             },
             status=status.HTTP_200_OK,
         )
+        
