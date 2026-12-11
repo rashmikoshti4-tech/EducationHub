@@ -3,8 +3,10 @@ from django.contrib.auth import get_user_model
 from django.shortcuts import get_object_or_404
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from .models import ParentStudentLink, User
 
 from .serializers import (
     AdminUserApprovalSerializer,
@@ -12,10 +14,20 @@ from .serializers import (
     LogoutSerializer,
     RegisterSerializer,
     UserProfileSerializer,
+    Verify2FASerializer,
+    CreateParentStudentLinkSerializer,
+    ParentStudentLinkSerializer,
 )
 
 User = get_user_model()
 
+class Verify2FAView(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        serializer = Verify2FASerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return Response(serializer.validated_data, status=status.HTTP_200_OK)
 
 # Handles one-time user registration with default PENDING_APPROVAL status
 class RegisterView(APIView):
@@ -100,4 +112,86 @@ class AdminUserApprovalView(APIView):
             },
             status=status.HTTP_200_OK,
         )
-        
+# List users waiting for admin approval
+class PendingUsersListView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        if getattr(request.user, "role", None) != "ADMIN" and not request.user.is_staff:
+            return Response(
+                {"detail": "Only admin users can view pending accounts."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        pending_users = User.objects.filter(
+            approval_status=User.ApprovalStatus.PENDING_APPROVAL
+        ).order_by("-date_joined")
+
+        data = [
+            {
+                "id": u.id,
+                "username": u.username,
+                "email": u.email,
+                "role": u.role,
+                "approval_status": u.approval_status,
+                "institution_id": u.institution_id,
+            }
+            for u in pending_users
+        ]
+        return Response(data, status=status.HTTP_200_OK)
+
+class ParentStudentLinkListCreateView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        user = request.user
+        queryset = ParentStudentLink.objects.select_related("parent", "student").order_by("-created_at")
+
+        # Admin/Faculty see all links; Parent/Student see only their own links
+        if user.role in [User.Role.ADMIN, User.Role.FACULTY] or user.is_staff:
+            parent_id = request.query_params.get("parent_id")
+            student_id = request.query_params.get("student_id")
+            if parent_id:
+                queryset = queryset.filter(parent_id=parent_id)
+            if student_id:
+                queryset = queryset.filter(student_id=student_id)
+        elif user.role == User.Role.PARENT:
+            queryset = queryset.filter(parent=user)
+        elif user.role == User.Role.STUDENT:
+            queryset = queryset.filter(student=user)
+        else:
+            return Response({"detail": "Forbidden."}, status=status.HTTP_403_FORBIDDEN)
+
+        return Response(ParentStudentLinkSerializer(queryset, many=True).data, status=status.HTTP_200_OK)
+
+    def post(self, request):
+        # Only Admin or Faculty can create a link
+        if not (request.user.role in [User.Role.ADMIN, User.Role.FACULTY] or request.user.is_staff):
+            return Response(
+                {"detail": "Only admin or faculty can create parent-student links."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        serializer = CreateParentStudentLinkSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        link = serializer.save()
+        return Response(ParentStudentLinkSerializer(link).data, status=status.HTTP_201_CREATED)
+
+
+class ParentStudentLinkDeleteView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def delete(self, request, link_id):
+        # Only Admin or Faculty can delete a link
+        if not (request.user.role in [User.Role.ADMIN, User.Role.FACULTY] or request.user.is_staff):
+            return Response(
+                {"detail": "Only admin or faculty can delete parent-student links."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        link = ParentStudentLink.objects.filter(id=link_id).first()
+        if not link:
+            return Response({"detail": "Link not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        link.delete()
+        return Response({"detail": "Parent-student link deleted."}, status=status.HTTP_200_OK)

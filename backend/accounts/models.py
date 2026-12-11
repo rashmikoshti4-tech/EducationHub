@@ -1,6 +1,6 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
-
+from django.utils import timezone
 
 class Institution(models.Model):
     MODE_CHOICES = (
@@ -78,3 +78,19 @@ class ParentStudentLink(models.Model):
     def __str__(self):
         return f"{self.parent.username} -> {self.student.username}"
         
+class LoginOTP(models.Model):
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="login_otps",
+    )
+    code = models.CharField(max_length=6)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    is_used = models.BooleanField(default=False)
+
+    def is_valid(self):
+        return (not self.is_used) and (timezone.now() <= self.expires_at)
+
+    def __str__(self):
+        return f"OTP for {self.user.username} ({self.code})"
