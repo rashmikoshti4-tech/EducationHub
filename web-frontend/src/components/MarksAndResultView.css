@@ -1,0 +1,478 @@
+
+.marks-page {
+  width: 100%;
+  max-width: 1250px;
+  margin: 0 auto;
+  padding: 30px;
+  color: #172554;
+  font-family: Arial, sans-serif;
+  box-sizing: border-box;
+}
+
+.marks-page * {
+  box-sizing: border-box;
+}
+
+.marks-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  background: linear-gradient(120deg, #172554, #243f70);
+  color: white;
+  padding: 30px;
+  border-radius: 16px;
+  margin-bottom: 25px;
+  box-shadow: 0 8px 22px rgba(23, 37, 84, 0.15);
+}
+
+.marks-eyebrow {
+  display: block;
+  color: #e6bd59;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  margin-bottom: 9px;
+}
+
+.marks-header h2 {
+  color: white;
+  font-size: 27px;
+  margin: 0 0 9px;
+}
+
+.marks-header p {
+  color: #dbe5f5;
+  margin: 0;
+  font-size: 14px;
+}
+
+.marks-header-icon {
+  width: 60px;
+  height: 60px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: rgba(212, 166, 58, 0.18);
+  border: 1px solid rgba(230, 189, 89, 0.5);
+  color: #f0c85d;
+  font-size: 28px;
+}
+
+.marks-stats-grid,
+.result-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 22px;
+}
+
+.marks-stat-card,
+.result-summary-card {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 13px;
+  padding: 21px;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+  border-top: 3px solid #d4a63a;
+}
+
+.marks-stat-card span,
+.result-summary-card span {
+  display: block;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.marks-stat-card h3,
+.result-summary-card h3 {
+  color: #172554;
+  font-size: 27px;
+  margin: 12px 0 5px;
+}
+
+.marks-stat-card small,
+.result-summary-card small {
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.marks-stat-card .exam-stat {
+  font-size: 19px;
+}
+
+.marks-panel,
+.publication-card,
+.student-result-card {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 23px;
+  margin-bottom: 22px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+}
+
+.marks-panel-heading,
+.result-card-heading,
+.publication-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.marks-panel-heading h3,
+.result-card-heading h3,
+.publication-top h3 {
+  color: #172554;
+  font-size: 18px;
+  margin: 0 0 6px;
+}
+
+.marks-panel-heading p {
+  color: #64748b;
+  font-size: 13px;
+  margin: 0;
+}
+
+.marks-form-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.marks-form-group {
+  flex: 1;
+  min-width: 240px;
+}
+
+.marks-form-group label {
+  display: block;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.marks-form-group select {
+  width: 100%;
+  height: 43px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 0 12px;
+  background: #f8fafc;
+  color: #172554;
+  outline: none;
+}
+
+.marks-form-group select:focus,
+.marks-input:focus {
+  border-color: #d4a63a;
+  box-shadow: 0 0 0 3px rgba(212, 166, 58, 0.15);
+}
+
+.primary-action {
+  border: none;
+  border-radius: 8px;
+  padding: 12px 22px;
+  min-height: 43px;
+  background: #172554;
+  color: white;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.primary-action:hover {
+  background: #263f73;
+  transform: translateY(-1px);
+}
+
+.danger-action {
+  background: #991b1b;
+}
+
+.danger-action:hover {
+  background: #7f1d1d;
+}
+
+.marks-message {
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #047857;
+  border-radius: 9px;
+  padding: 13px 16px;
+  margin-bottom: 18px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.marks-message span {
+  margin-right: 8px;
+}
+
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.marks-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 600px;
+  font-size: 14px;
+}
+
+.marks-table th {
+  background: #172554;
+  color: white;
+  padding: 14px 13px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.marks-table td {
+  padding: 15px 13px;
+  border-bottom: 1px solid #e9eef5;
+  color: #334155;
+}
+
+.marks-table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.marks-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.marks-input {
+  width: 95px;
+  padding: 9px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  color: #172554;
+  font-size: 14px;
+  outline: none;
+}
+
+.student-count {
+  background: #fef3c7;
+  color: #92400e;
+  padding: 7px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.marks-note {
+  background: #fffbeb;
+  border: 1px solid #f5df9c;
+  border-radius: 9px;
+  padding: 14px 16px;
+  color: #78551a;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* Admin publication */
+
+.publication-card {
+  padding: 28px;
+}
+
+.publication-top {
+  padding-bottom: 20px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.marks-label {
+  display: block;
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  margin-bottom: 8px;
+}
+
+.publication-status {
+  display: inline-block;
+  padding: 7px 13px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.publication-status.published {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.publication-status.unpublished {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.publication-info {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin: 23px 0;
+}
+
+.publication-info-item {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  padding: 16px;
+}
+
+.publication-info-item span,
+.student-details-grid span {
+  display: block;
+  color: #64748b;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+.publication-info-item strong,
+.student-details-grid strong {
+  color: #172554;
+  font-size: 14px;
+}
+
+/* Student result */
+
+.student-result-card {
+  border-top: 4px solid #d4a63a;
+}
+
+.student-details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  padding-top: 17px;
+}
+
+.result-summary-card.highlight-summary {
+  background: #172554;
+  border-color: #172554;
+}
+
+.result-summary-card.highlight-summary span,
+.result-summary-card.highlight-summary small {
+  color: #dbe5f5;
+}
+
+.result-summary-card.highlight-summary h3 {
+  color: #f0c85d;
+}
+
+.percentage-badge {
+  display: inline-block;
+  background: #fef3c7;
+  color: #92400e;
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.result-unavailable {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 55px 25px;
+  text-align: center;
+}
+
+.result-lock {
+  width: 65px;
+  height: 65px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 18px;
+  background: #fef3c7;
+  color: #92400e;
+  border-radius: 50%;
+  font-size: 28px;
+}
+
+.result-unavailable h3 {
+  color: #172554;
+  margin-bottom: 10px;
+}
+
+.result-unavailable p {
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.6;
+  max-width: 450px;
+  margin: 0 auto 20px;
+}
+
+@media (max-width: 768px) {
+  .marks-page {
+    padding: 16px;
+  }
+
+  .marks-header {
+    padding: 22px;
+  }
+
+  .marks-header h2 {
+    font-size: 21px;
+  }
+
+  .marks-stats-grid,
+  .result-summary-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .publication-info,
+  .student-details-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .marks-panel,
+  .publication-card,
+  .student-result-card {
+    padding: 16px;
+  }
+
+  .marks-form-row {
+    align-items: stretch;
+  }
+
+  .marks-form-group {
+    min-width: 100%;
+  }
+
+  .marks-form-row .primary-action {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .marks-header-icon {
+    width: 45px;
+    height: 45px;
+    font-size: 21px;
+  }
+
+  .publication-top,
+  .marks-panel-heading,
+  .result-card-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

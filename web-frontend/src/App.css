@@ -1,0 +1,205 @@
+
+/* =================================
+   EDUCATION HUB - GLOBAL STYLES
+================================= */
+
+:root {
+  font-family: "Inter", "Segoe UI", Arial, sans-serif;
+  color: #25364d;
+  background: #f4f6fa;
+
+  --primary: #102544;
+  --primary-light: #18375e;
+  --accent: #d5aa52;
+  --accent-bg: #fbf5e8;
+  --text: #25364d;
+  --muted: #718096;
+  --border: #e5eaf1;
+  --white: #ffffff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background: #f4f6fa;
+  color: var(--text);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+a {
+  color: var(--primary-light);
+  text-decoration: none;
+}
+
+a:hover {
+  color: #b1873c;
+}
+
+/* =================================
+   MAIN APPLICATION
+================================= */
+
+#root {
+  min-height: 100vh;
+  width: 100%;
+}
+
+main {
+  width: 100%;
+  min-height: calc(100vh - 65px);
+}
+
+/* =================================
+   GLOBAL NAVIGATION
+================================= */
+
+nav {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 13px 22px;
+  background: var(--white);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 3px 12px rgba(16, 37, 68, 0.04);
+}
+
+nav button {
+  padding: 10px 15px;
+  color: var(--primary);
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+nav button:hover {
+  color: var(--primary);
+  background: var(--accent-bg);
+  border-color: var(--accent);
+}
+
+nav button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* =================================
+   COMMON DASHBOARD ELEMENTS
+================================= */
+
+.dashboard-container {
+  width: 100%;
+  max-width: 1450px;
+  margin: 0 auto;
+  padding: 25px;
+}
+
+.panel {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 20px;
+  box-shadow: 0 4px 15px rgba(16, 37, 68, 0.035);
+}
+
+.panel h2,
+.panel h3 {
+  color: var(--primary);
+}
+
+/* =================================
+   FORMS
+================================= */
+
+input,
+select,
+textarea {
+  max-width: 100%;
+  color: var(--text);
+  background: var(--white);
+  border: 1px solid #d8e0ea;
+  border-radius: 7px;
+  padding: 10px 12px;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--accent);
+}
+
+/* =================================
+   SCROLLBAR
+================================= */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #bdc8d6 #f4f6fa;
+}
+
+/* =================================
+   RESPONSIVE DESIGN
+================================= */
+
+@media (max-width: 768px) {
+  nav {
+    padding: 12px;
+    gap: 7px;
+  }
+
+  nav button {
+    padding: 9px 11px;
+    font-size: 12px;
+  }
+
+  .dashboard-container {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  nav {
+    gap: 6px;
+  }
+
+  nav button {
+    flex: 1 1 calc(50% - 6px);
+  }
+
+  .dashboard-container {
+    padding: 12px;
+  }
+}
