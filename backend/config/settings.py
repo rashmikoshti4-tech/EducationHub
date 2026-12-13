@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     # Local apps
     'accounts',
     "rest_framework_simplejwt.token_blacklist",
+    'academics'
 ]
 
 AUTH_USER_MODEL = "accounts.User"
