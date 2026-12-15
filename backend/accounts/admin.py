@@ -1,22 +1,40 @@
 from django.contrib import admin
-from django.contrib.auth.admin import UserAdmin
-from .models import User, Institution
+from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from .models import Institution, ParentStudentLink, User
 
 
-@admin.register(User)
-class CustomUserAdmin(UserAdmin):
-    fieldsets = UserAdmin.fieldsets + (
-        ("Role Information", {"fields": ("role",)}),
-    )
-    add_fieldsets = UserAdmin.add_fieldsets + (
-        ("Role Information", {"fields": ("role",)}),
-    )
-    list_display = ("username", "email", "first_name", "last_name", "role", "is_staff")
-    list_filter = ("role", "is_staff", "is_active")
-
-
+# Show institution details in Django admin
 @admin.register(Institution)
 class InstitutionAdmin(admin.ModelAdmin):
-    list_display = ("name", "code", "mode", "created_at")
-    list_filter = ("mode",)
+    list_display = ("id", "name", "code", "mode", "created_at")
     search_fields = ("name", "code")
+
+
+# Customize User admin so admin can easily approve or reject users
+@admin.register(User)
+class UserAdmin(BaseUserAdmin):
+    list_display = ("username", "email", "role", "approval_status", "institution", "is_staff")
+    list_filter = ("role", "approval_status", "institution", "is_staff", "is_active")
+    search_fields = ("username", "email")
+
+    # Add role, approval_status, and institution to the user edit form
+    fieldsets = BaseUserAdmin.fieldsets + (
+        (
+            "Role & Approval",
+            {"fields": ("role", "approval_status", "institution")},
+        ),
+    )
+
+    # Show these fields when creating a new user in admin
+    add_fieldsets = BaseUserAdmin.add_fieldsets + (
+        (
+            "Role & Approval",
+            {"fields": ("role", "approval_status", "institution")},
+        ),
+    )
+
+
+# Show parent-student links in Django admin
+@admin.register(ParentStudentLink)
+class ParentStudentLinkAdmin(admin.ModelAdmin):
+    list_display = ("id", "parent", "student", "created_at")
