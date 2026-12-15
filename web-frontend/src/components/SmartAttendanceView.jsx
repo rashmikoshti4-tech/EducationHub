@@ -1,35 +1,99 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { getAttendanceRecords, createAttendanceRecord } from "../services/api";
 import {
   mockStudentsForAttendance,
-  mockStudentAttendanceSummary
+  mockStudentAttendanceSummary,
 } from "../mock/campusMockData";
 
 const mockDayWiseRecords = [
   { date: "2026-12-10", subject: "Data Structures", status: "Present" },
   { date: "2026-12-09", subject: "Database Systems", status: "Present" },
-  { date: "2026-12-08", subject: "Web Technologies", status: "Absent" }
+  { date: "2026-12-08", subject: "Web Technologies", status: "Absent" },
 ];
 
 export default function SmartAttendanceView({ viewRole = "faculty" }) {
-  const [selectedDate, setSelectedDate] = useState("2026-12-11");
+  const [backendRecords, setBackendRecords] = useState([]);
+  const [students, setStudents] = useState(mockStudentsForAttendance);
+  const [selectedDate, setSelectedDate] = useState("2026-12-15");
   const [selectedSubject, setSelectedSubject] = useState("Database Systems");
-  const [records, setRecords] = useState(mockStudentsForAttendance);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const [savedMessage, setSavedMessage] = useState("");
+
+  const fetchAttendance = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await getAttendanceRecords();
+      const data = Array.isArray(res.data) ? res.data : res.data.results || [];
+      setBackendRecords(data);
+      return data;
+    } catch (err) {
+      setError("Could not load attendance from backend.");
+      return [];
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchAttendance();
+  }, []);
 
   const handleStatusChange = (rollNo, newStatus) => {
     setSavedMessage("");
-    setRecords((prev) =>
+    setStudents((prev) =>
       prev.map((student) =>
         student.rollNo === rollNo ? { ...student, status: newStatus } : student
       )
     );
   };
 
-  const handleSaveAttendance = (e) => {
+  const handleSaveAttendance = async (e) => {
     e.preventDefault();
-    setSavedMessage(
-      `Sample attendance saved for ${selectedSubject} on ${selectedDate}.`
-    );
+    setSavedMessage("");
+    setError("");
+
+    const statusMap = {
+      Present: "PRESENT",
+      Absent: "ABSENT",
+      Leave: "LATE",
+    };
+
+    try {
+      let savedCount = 0;
+
+      for (const student of students) {
+        const studentId = student.id || student.user_id || student.rollNo;
+        if (!studentId) continue;
+
+        await createAttendanceRecord({
+          student: studentId,
+          date: selectedDate,
+          subject: selectedSubject,
+          status: statusMap[student.status] || "PRESENT",
+          remarks: student.status === "Leave" ? "Leave" : "",
+        });
+        savedCount += 1;
+      }
+
+      if (savedCount === 0) {
+        setError("No valid student ID found. Check mockStudentsForAttendance.");
+        return;
+      }
+
+      const updatedRecords = await fetchAttendance();
+      setSavedMessage(
+        `Attendance saved to backend for ${selectedSubject} on ${selectedDate} (${updatedRecords.length} total backend records).`
+      );
+    } catch (err) {
+      const data = err?.response?.data;
+      const msg =
+        data?.detail ||
+        (typeof data === "object" && data !== null ? JSON.stringify(data) : null) ||
+        "Could not save attendance to backend. Check student IDs and login token.";
+      setError(msg);
+    }
   };
 
   if (viewRole !== "faculty") {
@@ -126,12 +190,29 @@ export default function SmartAttendanceView({ viewRole = "faculty" }) {
         <div style={{ display: "flex", alignItems: "flex-end" }}>
           <button
             type="submit"
+            disabled={loading}
             style={{ width: "100%", padding: "9px 14px", cursor: "pointer", fontWeight: "600" }}
           >
-            Save Attendance
+            {loading ? "Saving..." : "Save Attendance"}
           </button>
         </div>
       </form>
+
+      {error && (
+        <div
+          style={{
+            padding: "10px 14px",
+            borderRadius: "8px",
+            background: "#fef2f2",
+            border: "1px solid #fecaca",
+            color: "#991b1b",
+            marginBottom: "16px",
+            fontSize: "14px"
+          }}
+        >
+          {error}
+        </div>
+      )}
 
       {savedMessage && (
         <div
@@ -159,7 +240,7 @@ export default function SmartAttendanceView({ viewRole = "faculty" }) {
             </tr>
           </thead>
           <tbody>
-            {records.map((student) => (
+            {students.map((student) => (
               <tr key={student.rollNo} style={{ borderBottom: "1px solid #f1f5f9" }}>
                 <td style={{ padding: "8px", fontWeight: "600" }}>{student.rollNo}</td>
                 <td style={{ padding: "8px" }}>{student.name}</td>
