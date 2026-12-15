@@ -5,6 +5,7 @@ from django.shortcuts import get_object_or_404
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from chat.services import send_absent_alert
 
 from .models import (
     AttendanceRecord,
@@ -20,8 +21,6 @@ from .serializers import (
     MarksRecordSerializer,
     NoticeItemSerializer,
 )
-
-
 class AttendanceListCreateView(generics.ListCreateAPIView):
     serializer_class = AttendanceRecordSerializer
     permission_classes = [permissions.IsAuthenticated]
@@ -56,11 +55,17 @@ class AttendanceListCreateView(generics.ListCreateAPIView):
                 existing.remarks = request.data.get("remarks", existing.remarks)
                 existing.marked_by = request.user
                 existing.save()
+                if existing.status == "ABSENT":
+                    send_absent_alert(existing.student, existing.date, existing.remarks or "")
                 serializer = self.get_serializer(existing)
                 return Response(serializer.data, status=status.HTTP_200_OK)
 
         try:
-            return super().create(request, *args, **kwargs)
+            response = super().create(request, *args, **kwargs)
+            if response.status_code == 201 and response.data.get("status") == "ABSENT":
+                rec = AttendanceRecord.objects.select_related("student").get(pk=response.data["id"])
+                send_absent_alert(rec.student, rec.date, rec.remarks or "")
+            return response
         except IntegrityError:
             return Response(
                 {"detail": "Duplicate attendance record for this student, date, and subject."},
@@ -69,7 +74,6 @@ class AttendanceListCreateView(generics.ListCreateAPIView):
 
     def perform_create(self, serializer):
         serializer.save(marked_by=self.request.user)
-
 
 class MarksListCreateView(generics.ListCreateAPIView):
     serializer_class = MarksRecordSerializer

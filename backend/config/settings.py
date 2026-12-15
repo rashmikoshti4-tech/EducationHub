@@ -35,6 +35,8 @@ ALLOWED_HOSTS = []
 # Application definition
 
 INSTALLED_APPS = [
+    'daphne',
+    'channels',
     'django.contrib.admin',
     "corsheaders",
     'django.contrib.auth',
@@ -49,7 +51,8 @@ INSTALLED_APPS = [
     'accounts',
     'feature',
     "rest_framework_simplejwt.token_blacklist",
-    'academics'
+    'academics',
+    'chat',
 ]
 
 AUTH_USER_MODEL = "accounts.User"
@@ -85,6 +88,7 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'config.wsgi.application'
 
+ASGI_APPLICATION = 'config.asgi.application'
 
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
@@ -150,8 +154,6 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
-
-
 from datetime import timedelta
 
 REST_FRAMEWORK = {
@@ -169,7 +171,6 @@ SIMPLE_JWT = {
     "ROTATE_REFRESH_TOKENS": True,
     "BLACKLIST_AFTER_ROTATION": True,
 }
-
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
