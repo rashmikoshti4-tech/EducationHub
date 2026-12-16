@@ -1,8 +1,18 @@
 from django.urls import path
 
 from .views import (
+    AssignmentGradeView,
+    AssignmentListCreateView,
+    AssignmentSubmitView,
     AttendanceListCreateView,
+    AuditLogListView,
+    DigitalQrIdView,
     FeeListCreateView,
+    FeePayWebhookView,
+    FeeReceiptPdfView,
+    HelpdeskTicketListCreateView,
+    HelpdeskTicketUpdateView,
+    HostelAllocationListCreateView,
     LeaveApproveView,
     LeaveListCreateView,
     MarksheetPdfView,
@@ -12,6 +22,9 @@ from .views import (
     NoticeToggleTickView,
     PrivateMarksListView,
     StudentSgpaCgpaView,
+    StudyMaterialAccessView,
+    StudyMaterialListCreateView,
+    StudyMaterialSignedUrlView,
 )
 
 urlpatterns = [
@@ -36,6 +49,36 @@ urlpatterns = [
         MarksheetPdfView.as_view(),
         name="marks-student-pdf",
     ),
+    path(
+        "materials/",
+        StudyMaterialListCreateView.as_view(),
+        name="materials-list-create",
+    ),
+    path(
+        "materials/<int:pk>/signed-url/",
+        StudyMaterialSignedUrlView.as_view(),
+        name="materials-signed-url",
+    ),
+    path(
+        "materials/access/",
+        StudyMaterialAccessView.as_view(),
+        name="materials-access",
+    ),
+    path(
+        "assignments/",
+        AssignmentListCreateView.as_view(),
+        name="assignments-list-create",
+    ),
+    path(
+        "assignments/<int:pk>/submissions/",
+        AssignmentSubmitView.as_view(),
+        name="assignments-submissions",
+    ),
+    path(
+        "submissions/<int:pk>/grade/",
+        AssignmentGradeView.as_view(),
+        name="submissions-grade",
+    ),
     path("notices/", NoticeListCreateView.as_view(), name="notices-list-create"),
     path(
         "notices/select-all/",
@@ -54,4 +97,11 @@ urlpatterns = [
         name="leaves-approve",
     ),
     path("fees/", FeeListCreateView.as_view(), name="fees-list-create"),
+    path("fees/<int:pk>/pay-webhook/", FeePayWebhookView.as_view(), name="fees-pay-webhook"),
+    path("fees/<int:pk>/receipt-pdf/", FeeReceiptPdfView.as_view(), name="fees-receipt-pdf"),
+    path("digital-id/qr/", DigitalQrIdView.as_view(), name="digital-id-qr"),
+    path("hostel/", HostelAllocationListCreateView.as_view(), name="hostel-list-create"),
+    path("helpdesk/", HelpdeskTicketListCreateView.as_view(), name="helpdesk-list-create"),
+    path("helpdesk/<int:pk>/update/", HelpdeskTicketUpdateView.as_view(), name="helpdesk-update"),
+    path("audit-logs/", AuditLogListView.as_view(), name="audit-logs-list"),
 ]

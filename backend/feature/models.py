@@ -144,6 +144,9 @@ class FeeRecord(models.Model):
     amount = models.DecimalField(max_digits=10, decimal_places=2)
     due_date = models.DateField(null=True, blank=True)
     status = models.CharField(max_length=15, choices=STATUS_CHOICES, default="PENDING")
+    transaction_id = models.CharField(max_length=120, blank=True, default="")
+    receipt_number = models.CharField(max_length=80, blank=True, default="")
+    paid_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -223,3 +226,84 @@ class AssignmentSubmission(models.Model):
 
     def __str__(self):
         return f"{self.student} -> {self.assignment}"
+
+
+class HostelAllocation(models.Model):
+    STATUS_CHOICES = [
+        ("ALLOCATED", "Allocated"),
+        ("VACATED", "Vacated"),
+    ]
+
+    student = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="hostel_allocations",
+    )
+    block_name = models.CharField(max_length=80)
+    room_number = models.CharField(max_length=30)
+    bed_number = models.CharField(max_length=20, blank=True, default="")
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="ALLOCATED")
+    allocated_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-allocated_at"]
+
+    def __str__(self):
+        return f"{self.student} - {self.block_name} {self.room_number}"
+
+
+class HelpdeskTicket(models.Model):
+    STATUS_CHOICES = [
+        ("OPEN", "Open"),
+        ("IN_PROGRESS", "In Progress"),
+        ("RESOLVED", "Resolved"),
+        ("CLOSED", "Closed"),
+    ]
+
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="helpdesk_tickets",
+    )
+    category = models.CharField(max_length=80, default="General")
+    subject = models.CharField(max_length=200)
+    description = models.TextField()
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="OPEN")
+    resolution_note = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"#{self.pk} {self.subject} ({self.status})"
+
+
+class AuditLog(models.Model):
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="audit_logs",
+    )
+    action = models.CharField(max_length=120)
+    entity_type = models.CharField(max_length=80)
+    entity_id = models.CharField(max_length=80, blank=True, default="")
+    details = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def save(self, *args, **kwargs):
+        if self.pk is not None:
+            raise ValueError("AuditLog is append-only and cannot be modified.")
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValueError("AuditLog is append-only and cannot be deleted.")
+
+    def __str__(self):
+        return f"{self.action} - {self.entity_type} ({self.created_at})"

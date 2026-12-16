@@ -1,28 +1,57 @@
 from datetime import timedelta
 from io import BytesIO
+import hashlib
+import hmac
 
+from chat.services import send_absent_alert
+from django.conf import settings
+from django.core.signing import BadSignature, SignatureExpired, TimestampSigner
 from django.db import IntegrityError
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from chat.services import send_absent_alert
 
 from .models import (
+    Assignment,
+    AssignmentSubmission,
     AttendanceRecord,
+    AuditLog,
     FeeRecord,
+    HelpdeskTicket,
+    HostelAllocation,
     LeaveRequest,
     MarksRecord,
     NoticeItem,
+    StudyMaterial,
 )
 from .serializers import (
+    AssignmentSerializer,
+    AssignmentSubmissionSerializer,
     AttendanceRecordSerializer,
+    AuditLogSerializer,
     FeeRecordSerializer,
+    HelpdeskTicketSerializer,
+    HostelAllocationSerializer,
     LeaveRequestSerializer,
     MarksRecordSerializer,
     NoticeItemSerializer,
+    StudyMaterialSerializer,
 )
+
+
+def log_audit(actor, action, entity_type, entity_id="", details=""):
+    AuditLog.objects.create(
+        actor=actor if getattr(actor, "is_authenticated", False) else None,
+        action=action,
+        entity_type=entity_type,
+        entity_id=str(entity_id),
+        details=details,
+    )
+
+
 class AttendanceListCreateView(generics.ListCreateAPIView):
     serializer_class = AttendanceRecordSerializer
     permission_classes = [permissions.IsAuthenticated]
@@ -77,6 +106,7 @@ class AttendanceListCreateView(generics.ListCreateAPIView):
     def perform_create(self, serializer):
         serializer.save(marked_by=self.request.user)
 
+
 class MarksListCreateView(generics.ListCreateAPIView):
     serializer_class = MarksRecordSerializer
     permission_classes = [permissions.IsAuthenticated]
@@ -93,7 +123,14 @@ class MarksListCreateView(generics.ListCreateAPIView):
         return queryset
 
     def perform_create(self, serializer):
-        serializer.save(entered_by=self.request.user)
+        obj = serializer.save(entered_by=self.request.user)
+        log_audit(
+            self.request.user,
+            "MARKS_ENTERED",
+            "MarksRecord",
+            obj.pk,
+            f"Student {obj.student_id} - {obj.subject}: {obj.marks_obtained}/{obj.total_marks}",
+        )
 
 
 class PrivateMarksListView(generics.ListAPIView):
@@ -181,6 +218,134 @@ class MarksheetPdfView(APIView):
         response = HttpResponse(buf.getvalue(), content_type="application/pdf")
         response["Content-Disposition"] = f'attachment; filename="marksheet_{student_id}.pdf"'
         return response
+
+
+class StudyMaterialListCreateView(generics.ListCreateAPIView):
+    serializer_class = StudyMaterialSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        queryset = StudyMaterial.objects.select_related("uploaded_by")
+        subject = self.request.query_params.get("subject")
+        if subject:
+            queryset = queryset.filter(subject__iexact=subject)
+        return queryset
+
+    def perform_create(self, serializer):
+        serializer.save(uploaded_by=self.request.user)
+
+
+class StudyMaterialSignedUrlView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, pk):
+        material = get_object_or_404(StudyMaterial, pk=pk)
+        signer = TimestampSigner(salt="study-material-access")
+        token = signer.sign(f"{material.pk}:{request.user.pk}")
+        signed_url = request.build_absolute_uri(
+            f"/api/feature/materials/access/?token={token}"
+        )
+        return Response(
+            {
+                "material_id": material.pk,
+                "title": material.title,
+                "signed_url": signed_url,
+                "expires_in_seconds": 900,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class StudyMaterialAccessView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        token = request.query_params.get("token", "")
+        signer = TimestampSigner(salt="study-material-access")
+        try:
+            unsigned = signer.unsign(token, max_age=900)
+            material_id_str = unsigned.split(":")[0]
+            material = get_object_or_404(StudyMaterial, pk=int(material_id_str))
+            return Response(
+                {
+                    "id": material.pk,
+                    "title": material.title,
+                    "subject": material.subject,
+                    "file_url": material.file_url,
+                },
+                status=status.HTTP_200_OK,
+            )
+        except SignatureExpired:
+            return Response({"detail": "Signed URL expired."}, status=status.HTTP_400_BAD_REQUEST)
+        except (BadSignature, ValueError):
+            return Response({"detail": "Invalid signed URL token."}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class AssignmentListCreateView(generics.ListCreateAPIView):
+    serializer_class = AssignmentSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        queryset = Assignment.objects.select_related("created_by")
+        subject = self.request.query_params.get("subject")
+        if subject:
+            queryset = queryset.filter(subject__iexact=subject)
+        return queryset
+
+    def perform_create(self, serializer):
+        serializer.save(created_by=self.request.user)
+
+
+class AssignmentSubmitView(generics.ListCreateAPIView):
+    serializer_class = AssignmentSubmissionSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        assignment_id = self.kwargs["pk"]
+        return AssignmentSubmission.objects.filter(assignment_id=assignment_id).select_related("student")
+
+    def create(self, request, *args, **kwargs):
+        assignment = get_object_or_404(Assignment, pk=kwargs["pk"])
+        submission_url = request.data.get("submission_url", "")
+        remarks = request.data.get("remarks", "")
+        if not submission_url:
+            return Response(
+                {"detail": "submission_url is required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        sub, _ = AssignmentSubmission.objects.update_or_create(
+            assignment=assignment,
+            student=request.user,
+            defaults={
+                "submission_url": submission_url,
+                "remarks": remarks,
+            },
+        )
+        serializer = self.get_serializer(sub)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+class AssignmentGradeView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk):
+        submission = get_object_or_404(AssignmentSubmission, pk=pk)
+        marks_awarded = request.data.get("marks_awarded")
+        remarks = request.data.get("remarks", submission.remarks)
+
+        submission.marks_awarded = marks_awarded
+        submission.remarks = remarks
+        submission.save()
+        log_audit(
+            request.user,
+            "ASSIGNMENT_GRADED",
+            "AssignmentSubmission",
+            submission.pk,
+            f"Marks: {marks_awarded}",
+        )
+        serializer = AssignmentSubmissionSerializer(submission)
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
 
 class NoticeListCreateView(generics.ListCreateAPIView):
@@ -275,6 +440,13 @@ class LeaveApproveView(APIView):
                 )
                 current_day += timedelta(days=1)
 
+        log_audit(
+            request.user,
+            f"LEAVE_{new_status}",
+            "LeaveRequest",
+            leave_req.pk,
+            f"Applicant {leave_req.applicant_id} ({leave_req.start_date} to {leave_req.end_date})",
+        )
         serializer = LeaveRequestSerializer(leave_req)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -292,4 +464,178 @@ class FeeListCreateView(generics.ListCreateAPIView):
             queryset = queryset.filter(student_id=student_id)
         if status_val:
             queryset = queryset.filter(status=status_val.upper())
+        return queryset
+
+
+class FeePayWebhookView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk):
+        fee = get_object_or_404(FeeRecord, pk=pk)
+        txn_id = str(request.data.get("transaction_id", f"TXN-{fee.pk}-{int(timezone.now().timestamp())}"))
+        signature = str(request.data.get("signature", ""))
+
+        expected_sig = hmac.new(
+            settings.SECRET_KEY.encode(),
+            f"{fee.pk}:{fee.amount}:{txn_id}".encode(),
+            hashlib.sha256,
+        ).hexdigest()
+
+        if signature and not hmac.compare_digest(signature, expected_sig):
+            return Response({"detail": "Invalid payment webhook signature."}, status=status.HTTP_400_BAD_REQUEST)
+
+        fee.status = "PAID"
+        fee.transaction_id = txn_id
+        if not fee.receipt_number:
+            fee.receipt_number = f"RCPT-{fee.pk}-{int(timezone.now().timestamp())}"
+        fee.paid_at = timezone.now()
+        fee.save()
+
+        log_audit(
+            request.user,
+            "FEE_PAID",
+            "FeeRecord",
+            fee.pk,
+            f"Receipt {fee.receipt_number}, Txn {txn_id}, Amount {fee.amount}",
+        )
+        serializer = FeeRecordSerializer(fee)
+        return Response(
+            {
+                "fee": serializer.data,
+                "qr_payload": f"RECEIPT:{fee.receipt_number}|FEE:{fee.pk}|STU:{fee.student_id}|AMT:{fee.amount}",
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class FeeReceiptPdfView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, pk):
+        fee = get_object_or_404(FeeRecord.objects.select_related("student"), pk=pk)
+        try:
+            from reportlab.lib.pagesizes import letter
+            from reportlab.pdfgen import canvas
+        except ImportError:
+            return Response(
+                {"detail": "Install reportlab (`pip install reportlab`) to generate PDF receipts."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        buf = BytesIO()
+        pdf = canvas.Canvas(buf, pagesize=letter)
+        pdf.setFont("Helvetica-Bold", 16)
+        pdf.drawString(50, 750, "EducationHub - Fee Payment Receipt")
+        pdf.setFont("Helvetica", 12)
+        pdf.drawString(50, 715, f"Receipt No: {fee.receipt_number or 'PENDING'}")
+        pdf.drawString(50, 695, f"Fee Record ID: {fee.pk} | Student ID: {fee.student_id}")
+        pdf.drawString(50, 675, f"Title: {fee.title}")
+        pdf.drawString(50, 655, f"Amount: {fee.amount} | Status: {fee.status}")
+        pdf.drawString(50, 635, f"Transaction ID: {fee.transaction_id or '-'}")
+        pdf.drawString(50, 610, f"QR Verify Code: RCPT:{fee.receipt_number}|FEE:{fee.pk}|STU:{fee.student_id}")
+        pdf.save()
+        buf.seek(0)
+
+        response = HttpResponse(buf.getvalue(), content_type="application/pdf")
+        response["Content-Disposition"] = f'attachment; filename="fee_receipt_{fee.pk}.pdf"'
+        return response
+
+
+class DigitalQrIdView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        user = request.user
+        signer = TimestampSigner(salt="digital-qr-pass")
+        qr_token = signer.sign(f"{user.pk}:{getattr(user, 'role', 'USER')}")
+        return Response(
+            {
+                "user_id": user.pk,
+                "username": getattr(user, "username", ""),
+                "role": getattr(user, "role", ""),
+                "qr_token": qr_token,
+                "expires_in_seconds": 300,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class HostelAllocationListCreateView(generics.ListCreateAPIView):
+    serializer_class = HostelAllocationSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        queryset = HostelAllocation.objects.select_related("student")
+        student_id = self.request.query_params.get("student")
+        if student_id:
+            queryset = queryset.filter(student_id=student_id)
+        return queryset
+
+    def perform_create(self, serializer):
+        obj = serializer.save()
+        log_audit(
+            self.request.user,
+            "HOSTEL_ALLOCATED",
+            "HostelAllocation",
+            obj.pk,
+            f"Student {obj.student_id} -> {obj.block_name} {obj.room_number}",
+        )
+
+
+class HelpdeskTicketListCreateView(generics.ListCreateAPIView):
+    serializer_class = HelpdeskTicketSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        queryset = HelpdeskTicket.objects.select_related("created_by")
+        status_val = self.request.query_params.get("status")
+        if status_val:
+            queryset = queryset.filter(status=status_val.upper())
+        return queryset
+
+    def perform_create(self, serializer):
+        obj = serializer.save(created_by=self.request.user)
+        log_audit(
+            self.request.user,
+            "TICKET_CREATED",
+            "HelpdeskTicket",
+            obj.pk,
+            obj.subject,
+        )
+
+
+class HelpdeskTicketUpdateView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk):
+        ticket = get_object_or_404(HelpdeskTicket, pk=pk)
+        new_status = str(request.data.get("status", ticket.status)).upper()
+        if new_status not in ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"]:
+            return Response({"detail": "Invalid ticket status."}, status=status.HTTP_400_BAD_REQUEST)
+
+        ticket.status = new_status
+        if "resolution_note" in request.data:
+            ticket.resolution_note = request.data.get("resolution_note", "")
+        ticket.save()
+
+        log_audit(
+            request.user,
+            f"TICKET_{new_status}",
+            "HelpdeskTicket",
+            ticket.pk,
+            ticket.resolution_note,
+        )
+        serializer = HelpdeskTicketSerializer(ticket)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class AuditLogListView(generics.ListAPIView):
+    serializer_class = AuditLogSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        queryset = AuditLog.objects.select_related("actor")
+        entity_type = self.request.query_params.get("entity_type")
+        if entity_type:
+            queryset = queryset.filter(entity_type__iexact=entity_type)
         return queryset

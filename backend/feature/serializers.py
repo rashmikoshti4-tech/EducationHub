@@ -2,11 +2,17 @@ from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
 from .models import (
+    Assignment,
+    AssignmentSubmission,
     AttendanceRecord,
+    AuditLog,
     FeeRecord,
+    HelpdeskTicket,
+    HostelAllocation,
     LeaveRequest,
     MarksRecord,
     NoticeItem,
+    StudyMaterial,
 )
 
 User = get_user_model()
@@ -169,10 +175,153 @@ class FeeRecordSerializer(serializers.ModelSerializer):
             "amount",
             "due_date",
             "status",
+            "transaction_id",
+            "receipt_number",
+            "paid_at",
             "created_at",
         ]
-        read_only_fields = ["created_at"]
+        read_only_fields = ["receipt_number", "paid_at", "created_at"]
 
     def get_student_name(self, obj):
         full_name = obj.student.get_full_name()
         return full_name or getattr(obj.student, "username", str(obj.student))
+
+
+class StudyMaterialSerializer(serializers.ModelSerializer):
+    uploaded_by_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = StudyMaterial
+        fields = [
+            "id",
+            "title",
+            "subject",
+            "description",
+            "file_url",
+            "uploaded_by",
+            "uploaded_by_name",
+            "created_at",
+        ]
+        read_only_fields = ["uploaded_by", "created_at"]
+
+    def get_uploaded_by_name(self, obj):
+        if not obj.uploaded_by:
+            return None
+        full_name = obj.uploaded_by.get_full_name()
+        return full_name or getattr(obj.uploaded_by, "username", str(obj.uploaded_by))
+
+
+class AssignmentSerializer(serializers.ModelSerializer):
+    created_by_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Assignment
+        fields = [
+            "id",
+            "title",
+            "subject",
+            "description",
+            "due_date",
+            "max_marks",
+            "created_by",
+            "created_by_name",
+            "created_at",
+        ]
+        read_only_fields = ["created_by", "created_at"]
+
+    def get_created_by_name(self, obj):
+        if not obj.created_by:
+            return None
+        full_name = obj.created_by.get_full_name()
+        return full_name or getattr(obj.created_by, "username", str(obj.created_by))
+
+
+class AssignmentSubmissionSerializer(serializers.ModelSerializer):
+    student_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = AssignmentSubmission
+        fields = [
+            "id",
+            "assignment",
+            "student",
+            "student_name",
+            "submission_url",
+            "remarks",
+            "marks_awarded",
+            "submitted_at",
+        ]
+        read_only_fields = ["student", "submitted_at"]
+
+    def get_student_name(self, obj):
+        full_name = obj.student.get_full_name()
+        return full_name or getattr(obj.student, "username", str(obj.student))
+
+
+class HostelAllocationSerializer(serializers.ModelSerializer):
+    student_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = HostelAllocation
+        fields = [
+            "id",
+            "student",
+            "student_name",
+            "block_name",
+            "room_number",
+            "bed_number",
+            "status",
+            "allocated_at",
+        ]
+        read_only_fields = ["allocated_at"]
+
+    def get_student_name(self, obj):
+        full_name = obj.student.get_full_name()
+        return full_name or getattr(obj.student, "username", str(obj.student))
+
+
+class HelpdeskTicketSerializer(serializers.ModelSerializer):
+    created_by_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = HelpdeskTicket
+        fields = [
+            "id",
+            "created_by",
+            "created_by_name",
+            "category",
+            "subject",
+            "description",
+            "status",
+            "resolution_note",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = ["created_by", "created_at", "updated_at"]
+
+    def get_created_by_name(self, obj):
+        full_name = obj.created_by.get_full_name()
+        return full_name or getattr(obj.created_by, "username", str(obj.created_by))
+
+
+class AuditLogSerializer(serializers.ModelSerializer):
+    actor_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = AuditLog
+        fields = [
+            "id",
+            "actor",
+            "actor_name",
+            "action",
+            "entity_type",
+            "entity_id",
+            "details",
+            "created_at",
+        ]
+
+    def get_actor_name(self, obj):
+        if not obj.actor:
+            return None
+        full_name = obj.actor.get_full_name()
+        return full_name or getattr(obj.actor, "username", str(obj.actor))
