@@ -151,3 +151,75 @@ class FeeRecord(models.Model):
 
     def __str__(self):
         return f"{self.student} - {self.title} ({self.status})"
+
+
+class StudyMaterial(models.Model):
+    title = models.CharField(max_length=200)
+    subject = models.CharField(max_length=120)
+    description = models.TextField(blank=True, default="")
+    file_url = models.CharField(max_length=500)
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="uploaded_materials",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.title} ({self.subject})"
+
+
+class Assignment(models.Model):
+    title = models.CharField(max_length=200)
+    subject = models.CharField(max_length=120)
+    description = models.TextField(blank=True, default="")
+    due_date = models.DateField(null=True, blank=True)
+    max_marks = models.DecimalField(max_digits=6, decimal_places=2, default=10)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="created_assignments",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.title} - {self.subject}"
+
+
+class AssignmentSubmission(models.Model):
+    assignment = models.ForeignKey(
+        Assignment,
+        on_delete=models.CASCADE,
+        related_name="submissions",
+    )
+    student = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="assignment_submissions",
+    )
+    submission_url = models.CharField(max_length=500)
+    remarks = models.CharField(max_length=255, blank=True, default="")
+    marks_awarded = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
+    submitted_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-submitted_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["assignment", "student"],
+                name="unique_submission_per_assignment_student",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.student} -> {self.assignment}"

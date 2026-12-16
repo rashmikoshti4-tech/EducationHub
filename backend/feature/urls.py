@@ -5,10 +5,13 @@ from .views import (
     FeeListCreateView,
     LeaveApproveView,
     LeaveListCreateView,
+    MarksheetPdfView,
     MarksListCreateView,
     NoticeListCreateView,
     NoticeSelectAllView,
     NoticeToggleTickView,
+    PrivateMarksListView,
+    StudentSgpaCgpaView,
 )
 
 urlpatterns = [
@@ -18,6 +21,21 @@ urlpatterns = [
         name="attendance-list-create",
     ),
     path("marks/", MarksListCreateView.as_view(), name="marks-list-create"),
+    path(
+        "marks/private/",
+        PrivateMarksListView.as_view(),
+        name="marks-private",
+    ),
+    path(
+        "marks/student/<int:student_id>/gpa/",
+        StudentSgpaCgpaView.as_view(),
+        name="marks-student-gpa",
+    ),
+    path(
+        "marks/student/<int:student_id>/pdf/",
+        MarksheetPdfView.as_view(),
+        name="marks-student-pdf",
+    ),
     path("notices/", NoticeListCreateView.as_view(), name="notices-list-create"),
     path(
         "notices/select-all/",

@@ -46,6 +46,9 @@ class AttendanceRecordSerializer(serializers.ModelSerializer):
 class MarksRecordSerializer(serializers.ModelSerializer):
     student_name = serializers.SerializerMethodField()
     entered_by_name = serializers.SerializerMethodField()
+    percentage = serializers.SerializerMethodField()
+    grade_point = serializers.SerializerMethodField()
+    letter_grade = serializers.SerializerMethodField()
 
     class Meta:
         model = MarksRecord
@@ -59,6 +62,9 @@ class MarksRecordSerializer(serializers.ModelSerializer):
             "exam_name",
             "marks_obtained",
             "total_marks",
+            "percentage",
+            "grade_point",
+            "letter_grade",
             "published",
             "created_at",
         ]
@@ -74,6 +80,35 @@ class MarksRecordSerializer(serializers.ModelSerializer):
         full_name = obj.entered_by.get_full_name()
         return full_name or getattr(obj.entered_by, "username", str(obj.entered_by))
 
+    def _pct(self, obj):
+        total = float(obj.total_marks or 0)
+        if total <= 0:
+            return 0.0
+        return round((float(obj.marks_obtained or 0) / total) * 100, 2)
+
+    def get_percentage(self, obj):
+        return self._pct(obj)
+
+    def get_grade_point(self, obj):
+        pct = self._pct(obj)
+        return round(min(10.0, pct / 10.0), 2)
+
+    def get_letter_grade(self, obj):
+        pct = self._pct(obj)
+        if pct >= 90:
+            return "A+"
+        if pct >= 80:
+            return "A"
+        if pct >= 70:
+            return "B+"
+        if pct >= 60:
+            return "B"
+        if pct >= 50:
+            return "C"
+        if pct >= 35:
+            return "D"
+        return "F"
+
 
 class NoticeItemSerializer(serializers.ModelSerializer):
     posted_by_name = serializers.SerializerMethodField()
@@ -85,6 +120,7 @@ class NoticeItemSerializer(serializers.ModelSerializer):
             "title",
             "message",
             "target_audience",
+            "is_selected",
             "posted_by",
             "posted_by_name",
             "created_at",
