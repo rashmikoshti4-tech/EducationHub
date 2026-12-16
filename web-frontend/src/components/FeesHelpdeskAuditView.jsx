@@ -1,124 +1,196 @@
-import React, { useState } from "react";
-import {
-  mockFeeLedger,
-  mockHelpdeskTickets,
-  mockAuditLogs
-} from "../mock/campusMockData";
+import { useEffect, useState } from "react";
+import { createFeeRecord, getFeeRecords } from "../services/api";
 
 export default function FeesHelpdeskAuditView() {
-  const [paidAmount, setPaidAmount] = useState(mockFeeLedger.paidAmount);
-  const [paymentInput, setPaymentInput] = useState("");
-  const [receiptMsg, setReceiptMsg] = useState("");
+  const [records, setRecords] = useState([]);
+  const [statusFilter, setStatusFilter] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
 
-  const [tickets, setTickets] = useState(mockHelpdeskTickets);
-  const [ticketCategory, setTicketCategory] = useState("Helpdesk");
-  const [ticketSubject, setTicketSubject] = useState("");
+  const [formData, setFormData] = useState({
+    student: "",
+    title: "Semester Fee",
+    amount: "",
+    due_date: "",
+    status: "PENDING",
+  });
 
-  const pendingAmount = Math.max(0, mockFeeLedger.totalFee - paidAmount);
-
-  const handleRecordPayment = (e) => {
-    e.preventDefault();
-    const amt = Number(paymentInput);
-    if (!amt || amt <= 0) return;
-
-    const updatedPaid = Math.min(mockFeeLedger.totalFee, paidAmount + amt);
-    setPaidAmount(updatedPaid);
-    setPaymentInput("");
-    setReceiptMsg(`Payment of ₹${amt.toLocaleString("en-IN")} recorded. Receipt: ${mockFeeLedger.receiptNo}`);
+  const loadFees = async (statusValue = statusFilter) => {
+    setLoading(true);
+    setError("");
+    try {
+      const params = {};
+      if (statusValue) {
+        params.status = statusValue;
+      }
+      const res = await getFeeRecords(params);
+      const list = Array.isArray(res.data) ? res.data : res.data.results || [];
+      setRecords(list);
+    } catch (err) {
+      setError(err.response?.data?.detail || "Failed to load fee records.");
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleCreateTicket = (e) => {
+  useEffect(() => {
+    loadFees("");
+  }, []);
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!ticketSubject.trim()) return;
-
-    const newTicket = {
-      id: Date.now(),
-      category: ticketCategory,
-      subject: ticketSubject.trim(),
-      status: "Open",
-      updatedAt: "2026-12-10"
-    };
-
-    setTickets((prev) => [newTicket, ...prev]);
-    setTicketSubject("");
+    setSubmitting(true);
+    setError("");
+    try {
+      await createFeeRecord({
+        student: Number(formData.student),
+        title: formData.title.trim() || "Semester Fee",
+        amount: Number(formData.amount),
+        due_date: formData.due_date || null,
+        status: formData.status,
+      });
+      setFormData((prev) => ({
+        ...prev,
+        title: "Semester Fee",
+        amount: "",
+        due_date: "",
+      }));
+      await loadFees();
+    } catch (err) {
+      setError(err.response?.data?.detail || "Failed to save fee record.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
-    <div style={{ padding: "20px", fontFamily: "sans-serif", maxWidth: "1000px", margin: "0 auto", color: "#0f172a" }}>
-      <h2 style={{ color: "#0f172a", marginBottom: "4px" }}>Fees, Helpdesk &amp; Audit Log</h2>
-      <p style={{ color: "#475569", marginTop: 0 }}>Fee payment &amp; receipt view, helpdesk/hostel requests, and system audit log</p>
+    <div className="p-4 space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl font-semibold">Fees &amp; Records</h2>
+        <select
+          value={statusFilter}
+          onChange={(e) => {
+            const val = e.target.value;
+            setStatusFilter(val);
+            loadFees(val);
+          }}
+          className="border rounded px-3 py-1.5 text-sm"
+        >
+          <option value="">All Status</option>
+          <option value="PAID">Paid</option>
+          <option value="PENDING">Pending</option>
+          <option value="OVERDUE">Overdue</option>
+        </select>
+      </div>
 
-      <div style={{ border: "1px solid #cbd5e1", borderRadius: "10px", padding: "16px", background: "#ffffff", marginBottom: "16px" }}>
-        <h3 style={{ marginTop: 0 }}>Fee Management &amp; Receipt</h3>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "12px", marginBottom: "12px", fontSize: "14px" }}>
-          <div><strong>Student:</strong> {mockFeeLedger.studentName} (Roll {mockFeeLedger.rollNo})</div>
-          <div><strong>Total Fee:</strong> ₹{mockFeeLedger.totalFee.toLocaleString("en-IN")}</div>
-          <div><strong>Paid:</strong> ₹{paidAmount.toLocaleString("en-IN")} | <strong>Pending:</strong> ₹{pendingAmount.toLocaleString("en-IN")}</div>
+      {error && (
+        <div className="border border-red-400 text-red-700 px-3 py-2 rounded text-sm">
+          {error}
         </div>
+      )}
 
-        <form onSubmit={handleRecordPayment} style={{ display: "flex", gap: "10px", marginBottom: "10px" }}>
-          <input
-            type="number"
-            min="1"
-            max={pendingAmount || undefined}
-            value={paymentInput}
-            onChange={(e) => setPaymentInput(e.target.value)}
-            placeholder="Enter payment amount (₹)"
-            style={{ width: "220px", padding: "8px", borderRadius: "6px", border: "1px solid #cbd5e1" }}
-          />
-          <button type="submit" style={{ padding: "8px 14px", cursor: "pointer", fontWeight: "600" }}>
-            Record Payment
-          </button>
-        </form>
+      <form
+        onSubmit={handleSubmit}
+        className="grid grid-cols-1 md:grid-cols-6 gap-3 border rounded p-4"
+      >
+        <input
+          type="number"
+          name="student"
+          placeholder="Student ID"
+          value={formData.student}
+          onChange={handleChange}
+          required
+          className="border rounded px-3 py-1.5 text-sm"
+        />
+        <input
+          type="text"
+          name="title"
+          placeholder="Fee Title"
+          value={formData.title}
+          onChange={handleChange}
+          required
+          className="border rounded px-3 py-1.5 text-sm"
+        />
+        <input
+          type="number"
+          step="0.01"
+          name="amount"
+          placeholder="Amount"
+          value={formData.amount}
+          onChange={handleChange}
+          required
+          className="border rounded px-3 py-1.5 text-sm"
+        />
+        <input
+          type="date"
+          name="due_date"
+          value={formData.due_date}
+          onChange={handleChange}
+          className="border rounded px-3 py-1.5 text-sm"
+        />
+        <select
+          name="status"
+          value={formData.status}
+          onChange={handleChange}
+          className="border rounded px-3 py-1.5 text-sm"
+        >
+          <option value="PENDING">Pending</option>
+          <option value="PAID">Paid</option>
+          <option value="OVERDUE">Overdue</option>
+        </select>
+        <button
+          type="submit"
+          disabled={submitting}
+          className="border rounded px-3 py-1.5 text-sm font-medium"
+        >
+          {submitting ? "Saving..." : "Add Fee"}
+        </button>
+      </form>
 
-        <div style={{ fontSize: "13px", color: "#475569" }}>
-          Receipt No: <strong>{mockFeeLedger.receiptNo}</strong> | Mode: {mockFeeLedger.paymentMode} | Last Date: {mockFeeLedger.lastPaymentDate}
+      {loading ? (
+        <p className="text-sm">Loading fee records...</p>
+      ) : (
+        <div className="overflow-x-auto border rounded">
+          <table className="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr className="border-b">
+                <th className="p-2">Student</th>
+                <th className="p-2">Title</th>
+                <th className="p-2">Amount</th>
+                <th className="p-2">Due Date</th>
+                <th className="p-2">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {records.length === 0 ? (
+                <tr>
+                  <td colSpan="5" className="p-3 text-center">
+                    No fee records found.
+                  </td>
+                </tr>
+              ) : (
+                records.map((item) => (
+                  <tr key={item.id} className="border-b">
+                    <td className="p-2">
+                      {item.student_name || `Student #${item.student}`}
+                    </td>
+                    <td className="p-2">{item.title}</td>
+                    <td className="p-2">{item.amount}</td>
+                    <td className="p-2">{item.due_date || "-"}</td>
+                    <td className="p-2 font-medium">{item.status}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
-        {receiptMsg && (
-          <div style={{ marginTop: "8px", fontSize: "13px", color: "#065f46", fontWeight: "600" }}>
-            {receiptMsg}
-          </div>
-        )}
-      </div>
-
-      <div style={{ border: "1px solid #cbd5e1", borderRadius: "10px", padding: "16px", background: "#ffffff", marginBottom: "16px" }}>
-        <h3 style={{ marginTop: 0 }}>Helpdesk &amp; Hostel Requests</h3>
-        <form onSubmit={handleCreateTicket} style={{ display: "flex", gap: "10px", marginBottom: "12px" }}>
-          <select
-            value={ticketCategory}
-            onChange={(e) => setTicketCategory(e.target.value)}
-            style={{ padding: "8px", borderRadius: "6px", border: "1px solid #cbd5e1" }}
-          >
-            <option value="Helpdesk">Helpdesk</option>
-            <option value="Hostel">Hostel</option>
-          </select>
-          <input
-            type="text"
-            value={ticketSubject}
-            onChange={(e) => setTicketSubject(e.target.value)}
-            placeholder="Describe issue or request..."
-            style={{ flex: 1, padding: "8px", borderRadius: "6px", border: "1px solid #cbd5e1" }}
-          />
-          <button type="submit" style={{ padding: "8px 14px", cursor: "pointer", fontWeight: "600" }}>
-            Raise Ticket
-          </button>
-        </form>
-
-        {tickets.map((t) => (
-          <div key={t.id} style={{ padding: "8px 0", borderBottom: "1px solid #f1f5f9", fontSize: "14px" }}>
-            <strong>[{t.category}]</strong> {t.subject} — <span>Status: {t.status}</span> <span style={{ color: "#64748b" }}>({t.updatedAt})</span>
-          </div>
-        ))}
-      </div>
-
-      <div style={{ border: "1px solid #cbd5e1", borderRadius: "10px", padding: "16px", background: "#ffffff" }}>
-        <h3 style={{ marginTop: 0 }}>Admin Audit Log</h3>
-        {mockAuditLogs.map((log) => (
-          <div key={log.id} style={{ padding: "8px 0", borderBottom: "1px solid #f1f5f9", fontSize: "14px" }}>
-            <strong>{log.actor}:</strong> {log.action} <span style={{ color: "#64748b" }}>({log.timestamp})</span>
-          </div>
-        ))}
-      </div>
+      )}
     </div>
   );
 }

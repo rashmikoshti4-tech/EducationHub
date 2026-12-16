@@ -2,6 +2,8 @@ from django.urls import path
 
 from .views import (
     AttendanceListCreateView,
+    ChatbotView,
+    EarlyWarningView,
     FeeListCreateView,
     LeaveApproveView,
     LeaveListCreateView,
@@ -9,6 +11,7 @@ from .views import (
     NoticeListCreateView,
     NoticeSelectAllView,
     NoticeToggleTickView,
+    QuizGeneratorView,
 )
 
 urlpatterns = [
@@ -36,4 +39,7 @@ urlpatterns = [
         name="leaves-approve",
     ),
     path("fees/", FeeListCreateView.as_view(), name="fees-list-create"),
+    path("early-warning/", EarlyWarningView.as_view(), name="early-warning"),
+    path("chatbot/", ChatbotView.as_view(), name="chatbot"),
+    path("quiz/generate/", QuizGeneratorView.as_view(), name="quiz-generate"),
 ]

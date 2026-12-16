@@ -6,6 +6,9 @@ from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from chat.services import send_absent_alert
+from .early_warning import calculate_student_risk
+from .chatbot import generate_chatbot_reply
+from .quiz_generator import generate_quiz
 
 from .models import (
     AttendanceRecord,
@@ -204,3 +207,76 @@ class FeeListCreateView(generics.ListCreateAPIView):
         if status_val:
             queryset = queryset.filter(status=status_val.upper())
         return queryset
+
+class EarlyWarningView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        student_param = request.query_params.get("student")
+        if student_param:
+            try:
+                student_id = int(student_param)
+            except ValueError:
+                return Response(
+                    {"detail": "Invalid student ID."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+        else:
+            student_id = request.user.id
+
+        # Students can only view their own early-warning alert
+        user_role = str(getattr(request.user, "role", "")).upper()
+        if user_role == "STUDENT" and request.user.id != student_id:
+            return Response(
+                {"detail": "You do not have permission to view another student's alert."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        data = calculate_student_risk(student_id)
+        return Response(data, status=status.HTTP_200_OK)
+class ChatbotView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        message = request.data.get("message", "")
+        student_param = request.data.get("student_id")
+
+        requested_student_id = None
+        if student_param is not None and str(student_param).strip() != "":
+            try:
+                requested_student_id = int(student_param)
+            except (TypeError, ValueError):
+                return Response(
+                    {"detail": "Invalid student_id."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+        result = generate_chatbot_reply(
+            user=request.user,
+            message=message,
+            requested_student_id=requested_student_id,
+        )
+        status_code = result.pop("status_code", status.HTTP_200_OK)
+        return Response(result, status=status_code)
+class QuizGeneratorView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        subject = request.data.get("subject", "")
+        topic = request.data.get("topic", "")
+        num_questions = request.data.get("num_questions", 5)
+        difficulty = request.data.get("difficulty", "MEDIUM")
+
+        if not str(subject).strip() and not str(topic).strip():
+            return Response(
+                {"detail": "Please provide at least 'subject' or 'topic'."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        quiz_data = generate_quiz(
+            subject=subject,
+            topic=topic,
+            num_questions=num_questions,
+            difficulty=difficulty,
+        )
+        return Response(quiz_data, status=status.HTTP_200_OK)

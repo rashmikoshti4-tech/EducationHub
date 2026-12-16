@@ -34,11 +34,20 @@ export const getNoticeItems = (params = {}) =>
 export const createNoticeItem = (payload) =>
   api.post("/api/feature/notices/", payload);
 
+export const selectAllNotices = (selectAll = true) =>
+  api.post("/api/feature/notices/select-all/", { select_all: selectAll });
+
+export const toggleNoticeTick = (id, isSelected) =>
+  api.post(`/api/feature/notices/${id}/tick/`, { is_selected: isSelected });
+
 export const getLeaveRequests = (params = {}) =>
   api.get("/api/feature/leaves/", { params });
 
 export const createLeaveRequest = (payload) =>
   api.post("/api/feature/leaves/", payload);
+
+export const updateLeaveStatus = (id, statusValue) =>
+  api.post(`/api/feature/leaves/${id}/approve/`, { status: statusValue });
 
 export const getFeeRecords = (params = {}) =>
   api.get("/api/feature/fees/", { params });
