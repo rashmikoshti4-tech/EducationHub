@@ -1,129 +1,220 @@
-import React, { useState } from "react";
-import { mockNoticesList } from "../mock/campusMockData";
+import { useEffect, useState } from "react";
+import {
+  createNoticeItem,
+  getNoticeItems,
+  selectAllNotices,
+  toggleNoticeTick,
+} from "../services/api";
 
-export default function TargetedNoticeBoard({ canPost = true }) {
-  const [notices, setNotices] = useState(mockNoticesList);
-  const [title, setTitle] = useState("");
-  const [targetRole, setTargetRole] = useState("Student");
-  const [message, setMessage] = useState("");
-  const [filterRole, setFilterRole] = useState("All");
+export default function TargetedNoticeBoard() {
+  const [notices, setNotices] = useState([]);
+  const [audienceFilter, setAudienceFilter] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
 
-  const handleAddNotice = (e) => {
-    e.preventDefault();
-    if (!title.trim() || !message.trim()) return;
+  const [formData, setFormData] = useState({
+    title: "",
+    message: "",
+    target_audience: "ALL",
+  });
 
-    const newNotice = {
-      id: Date.now(),
-      title: title.trim(),
-      targetRole,
-      date: "2026-12-10",
-      message: message.trim()
-    };
-
-    setNotices((prev) => [newNotice, ...prev]);
-    setTitle("");
-    setMessage("");
+  const loadNotices = async (audienceValue = audienceFilter) => {
+    setLoading(true);
+    setError("");
+    try {
+      const params = {};
+      if (audienceValue) {
+        params.audience = audienceValue;
+      }
+      const res = await getNoticeItems(params);
+      const list = Array.isArray(res.data) ? res.data : res.data.results || [];
+      setNotices(list);
+    } catch (err) {
+      setError(err.response?.data?.detail || "Failed to load notices.");
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const visibleNotices =
-    filterRole === "All"
-      ? notices
-      : notices.filter((n) => n.targetRole === filterRole);
+  useEffect(() => {
+    loadNotices("");
+  }, []);
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleCreate = async (e) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setError("");
+    try {
+      await createNoticeItem({
+        title: formData.title.trim(),
+        message: formData.message.trim(),
+        target_audience: formData.target_audience,
+      });
+      setFormData({
+        title: "",
+        message: "",
+        target_audience: "ALL",
+      });
+      await loadNotices();
+    } catch (err) {
+      setError(err.response?.data?.detail || "Failed to create notice.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleToggleTick = async (notice) => {
+    const nextValue = !Boolean(notice.is_selected);
+    setNotices((prev) =>
+      prev.map((item) =>
+        item.id === notice.id ? { ...item, is_selected: nextValue } : item
+      )
+    );
+    try {
+      await toggleNoticeTick(notice.id, nextValue);
+    } catch (err) {
+      setError(err.response?.data?.detail || "Failed to update notice tick.");
+      await loadNotices();
+    }
+  };
+
+  const allSelected =
+    notices.length > 0 && notices.every((item) => Boolean(item.is_selected));
+
+  const handleSelectAll = async (e) => {
+    const nextSelectAll = e.target.checked;
+    setNotices((prev) =>
+      prev.map((item) => ({ ...item, is_selected: nextSelectAll }))
+    );
+    try {
+      await selectAllNotices(nextSelectAll);
+      await loadNotices();
+    } catch (err) {
+      setError(err.response?.data?.detail || "Failed to select all notices.");
+      await loadNotices();
+    }
+  };
 
   return (
-    <div style={{ padding: "20px", fontFamily: "sans-serif", maxWidth: "1000px", margin: "0 auto", color: "#0f172a" }}>
-      <h2 style={{ color: "#0f172a", marginBottom: "4px" }}>Targeted Notice Board</h2>
-      <p style={{ color: "#475569", marginTop: 0 }}>Post role-targeted notices and view announcements</p>
-
-      {canPost && (
-        <form
-          onSubmit={handleAddNotice}
-          style={{
-            border: "1px solid #cbd5e1",
-            borderRadius: "10px",
-            padding: "16px",
-            background: "#ffffff",
-            marginBottom: "16px"
-          }}
-        >
-          <h3 style={{ marginTop: 0 }}>Post New Notice</h3>
-          <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: "12px", marginBottom: "12px" }}>
-            <div>
-              <label style={{ display: "block", fontSize: "13px", fontWeight: "600", marginBottom: "4px" }}>
-                Notice Title
-              </label>
-              <input
-                type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="Enter notice title"
-                style={{ width: "100%", padding: "8px", borderRadius: "6px", border: "1px solid #cbd5e1" }}
-              />
-            </div>
-
-            <div>
-              <label style={{ display: "block", fontSize: "13px", fontWeight: "600", marginBottom: "4px" }}>
-                Target Role
-              </label>
-              <select
-                value={targetRole}
-                onChange={(e) => setTargetRole(e.target.value)}
-                style={{ width: "100%", padding: "8px", borderRadius: "6px", border: "1px solid #cbd5e1" }}
-              >
-                <option value="Student">Student</option>
-                <option value="Faculty">Faculty</option>
-                <option value="Parent">Parent</option>
-              </select>
-            </div>
-          </div>
-
-          <div style={{ marginBottom: "12px" }}>
-            <label style={{ display: "block", fontSize: "13px", fontWeight: "600", marginBottom: "4px" }}>
-              Message
-            </label>
-            <textarea
-              rows="2"
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              placeholder="Write notice details..."
-              style={{ width: "100%", padding: "8px", borderRadius: "6px", border: "1px solid #cbd5e1" }}
+    <div className="p-4 space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl font-semibold">Targeted Notice Board</h2>
+        <div className="flex items-center gap-3">
+          <label className="flex items-center gap-2 text-sm cursor-pointer">
+            <input
+              type="checkbox"
+              checked={allSelected}
+              onChange={handleSelectAll}
             />
-          </div>
-
-          <button type="submit" style={{ padding: "8px 16px", cursor: "pointer", fontWeight: "600" }}>
-            Publish Notice
-          </button>
-        </form>
-      )}
-
-      <div style={{ border: "1px solid #cbd5e1", borderRadius: "10px", padding: "16px", background: "#ffffff" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
-          <h3 style={{ margin: 0 }}>Notices</h3>
+            <span>Select All</span>
+          </label>
           <select
-            value={filterRole}
-            onChange={(e) => setFilterRole(e.target.value)}
-            style={{ padding: "6px 10px", borderRadius: "6px", border: "1px solid #cbd5e1" }}
+            value={audienceFilter}
+            onChange={(e) => {
+              const val = e.target.value;
+              setAudienceFilter(val);
+              loadNotices(val);
+            }}
+            className="border rounded px-3 py-1.5 text-sm"
           >
-            <option value="All">All Roles</option>
-            <option value="Student">Student</option>
-            <option value="Faculty">Faculty</option>
-            <option value="Parent">Parent</option>
+            <option value="">All Audiences</option>
+            <option value="ALL">All</option>
+            <option value="STUDENTS">Students</option>
+            <option value="FACULTY">Faculty</option>
+            <option value="PARENTS">Parents</option>
           </select>
         </div>
-
-        {visibleNotices.map((notice) => (
-          <div
-            key={notice.id}
-            style={{ padding: "10px 0", borderBottom: "1px solid #f1f5f9", fontSize: "14px" }}
-          >
-            <div>
-              <strong>{notice.title}</strong> — <span>Target: {notice.targetRole}</span>{" "}
-              <span style={{ color: "#64748b" }}>({notice.date})</span>
-            </div>
-            <div style={{ color: "#334155", marginTop: "4px" }}>{notice.message}</div>
-          </div>
-        ))}
       </div>
+
+      {error && (
+        <div className="border border-red-400 text-red-700 px-3 py-2 rounded text-sm">
+          {error}
+        </div>
+      )}
+
+      <form
+        onSubmit={handleCreate}
+        className="grid grid-cols-1 md:grid-cols-4 gap-3 border rounded p-4"
+      >
+        <input
+          type="text"
+          name="title"
+          placeholder="Notice Title"
+          value={formData.title}
+          onChange={handleChange}
+          required
+          className="border rounded px-3 py-1.5 text-sm"
+        />
+        <input
+          type="text"
+          name="message"
+          placeholder="Notice Message"
+          value={formData.message}
+          onChange={handleChange}
+          required
+          className="border rounded px-3 py-1.5 text-sm"
+        />
+        <select
+          name="target_audience"
+          value={formData.target_audience}
+          onChange={handleChange}
+          className="border rounded px-3 py-1.5 text-sm"
+        >
+          <option value="ALL">All</option>
+          <option value="STUDENTS">Students</option>
+          <option value="FACULTY">Faculty</option>
+          <option value="PARENTS">Parents</option>
+        </select>
+        <button
+          type="submit"
+          disabled={submitting}
+          className="border rounded px-3 py-1.5 text-sm font-medium"
+        >
+          {submitting ? "Posting..." : "Post Notice"}
+        </button>
+      </form>
+
+      {loading ? (
+        <p className="text-sm">Loading notices...</p>
+      ) : (
+        <div className="space-y-2">
+          {notices.length === 0 ? (
+            <div className="border rounded p-4 text-sm text-center">
+              No notices found.
+            </div>
+          ) : (
+            notices.map((notice) => (
+              <div
+                key={notice.id}
+                className="flex items-start justify-between gap-3 border rounded p-3 text-sm"
+              >
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(notice.is_selected)}
+                    onChange={() => handleToggleTick(notice)}
+                    className="mt-1"
+                  />
+                  <div>
+                    <p className="font-medium">{notice.title}</p>
+                    <p>{notice.message}</p>
+                    <p className="text-xs opacity-75 mt-1">
+                      Audience: {notice.target_audience}
+                      {notice.posted_by_name ? ` • By: ${notice.posted_by_name}` : ""}
+                    </p>
+                  </div>
+                </label>
+              </div>
+            ))
+          )}
+        </div>
+      )}
     </div>
   );
 }

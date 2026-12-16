@@ -1,227 +1,223 @@
-import React, { useState } from "react";
-import {
-  mockExamsList,
-  mockStudentsForMarks,
-  mockPrivateResultCard
-} from "../mock/campusMockData";
+import { useEffect, useState } from "react";
+import { createMarksRecord, getMarksRecords } from "../services/api";
 
-export default function MarksAndResultView({ viewRole = "faculty" }) {
-  const [selectedExam, setSelectedExam] = useState(mockExamsList[0].name);
-  const [marksRows, setMarksRows] = useState(mockStudentsForMarks);
-  const [isPublished, setIsPublished] = useState(mockPrivateResultCard.isPublished);
-  const [statusMessage, setStatusMessage] = useState("");
+export default function MarksAndResultView() {
+  const [records, setRecords] = useState([]);
+  const [subjectFilter, setSubjectFilter] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
 
-  const handleMarkChange = (rollNo, value) => {
-    setStatusMessage("");
-    const num = value === "" ? "" : Math.max(0, Number(value));
-    setMarksRows((prev) =>
-      prev.map((row) =>
-        row.rollNo === rollNo ? { ...row, obtainedMarks: num } : row
-      )
-    );
+  const [formData, setFormData] = useState({
+    student: "",
+    subject: "",
+    exam_name: "Internal Exam",
+    marks_obtained: "",
+    total_marks: "100",
+    published: true,
+  });
+
+  const loadMarks = async (subjectValue = subjectFilter) => {
+    setLoading(true);
+    setError("");
+    try {
+      const params = {};
+      if (subjectValue.trim()) {
+        params.subject = subjectValue.trim();
+      }
+      const res = await getMarksRecords(params);
+      const list = Array.isArray(res.data) ? res.data : res.data.results || [];
+      setRecords(list);
+    } catch (err) {
+      setError(err.response?.data?.detail || "Failed to load marks records.");
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleSaveMarks = (e) => {
+  useEffect(() => {
+    loadMarks("");
+  }, []);
+
+  const handleChange = (e) => {
+    const { name, value, type, checked } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: type === "checkbox" ? checked : value,
+    }));
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setStatusMessage(`Sample marks saved for ${selectedExam}.`);
+    setSubmitting(true);
+    setError("");
+    try {
+      await createMarksRecord({
+        student: Number(formData.student),
+        subject: formData.subject.trim(),
+        exam_name: formData.exam_name.trim() || "Internal Exam",
+        marks_obtained: Number(formData.marks_obtained),
+        total_marks: Number(formData.total_marks) || 100,
+        published: formData.published,
+      });
+      setFormData((prev) => ({
+        ...prev,
+        subject: "",
+        marks_obtained: "",
+      }));
+      await loadMarks();
+    } catch (err) {
+      const msg =
+        err.response?.data?.detail ||
+        JSON.stringify(err.response?.data) ||
+        "Failed to save marks.";
+      setError(msg);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const handleTogglePublish = () => {
-    const nextState = !isPublished;
-    setIsPublished(nextState);
-    setStatusMessage(
-      nextState
-        ? `Result published for ${selectedExam}.`
-        : `Result unpublished for ${selectedExam}.`
-    );
+  const getPercentage = (obtained, total) => {
+    const numObt = Number(obtained);
+    const numTot = Number(total) || 100;
+    if (!numTot) return "0.0";
+    return ((numObt / numTot) * 100).toFixed(1);
   };
-
-  if (viewRole === "admin") {
-    return (
-      <div style={{ padding: "20px", fontFamily: "sans-serif", maxWidth: "1000px", margin: "0 auto", color: "#0f172a" }}>
-        <h2 style={{ color: "#0f172a", marginBottom: "4px" }}>Result Publication — Admin View</h2>
-        <p style={{ color: "#475569", marginTop: 0 }}>Publish or unpublish exam results for students and parents</p>
-
-        <div style={{ border: "1px solid #cbd5e1", borderRadius: "10px", padding: "18px", background: "#ffffff" }}>
-          <div style={{ marginBottom: "12px", fontSize: "14px" }}>
-            <strong>Examination:</strong> {selectedExam}
-          </div>
-          <div style={{ marginBottom: "16px", fontSize: "14px" }}>
-            <strong>Current Status:</strong> {isPublished ? "Published" : "Unpublished"}
-          </div>
-          <button
-            type="button"
-            onClick={handleTogglePublish}
-            style={{ padding: "8px 16px", cursor: "pointer", fontWeight: "600" }}
-          >
-            {isPublished ? "Unpublish Result" : "Publish Result"}
-          </button>
-        </div>
-
-        {statusMessage && (
-          <div
-            style={{
-              marginTop: "14px",
-              padding: "10px 14px",
-              borderRadius: "8px",
-              background: "#ecfdf5",
-              border: "1px solid #a7f3d0",
-              color: "#065f46",
-              fontSize: "14px"
-            }}
-          >
-            {statusMessage}
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  if (viewRole === "student") {
-    const totalObtained = mockPrivateResultCard.subjects.reduce(
-      (sum, s) => sum + s.obtained,
-      0
-    );
-    const totalMax = mockPrivateResultCard.subjects.reduce(
-      (sum, s) => sum + s.total,
-      0
-    );
-    const percentage = ((totalObtained / totalMax) * 100).toFixed(1);
-
-    return (
-      <div style={{ padding: "20px", fontFamily: "sans-serif", maxWidth: "1000px", margin: "0 auto", color: "#0f172a" }}>
-        <h2 style={{ color: "#0f172a", marginBottom: "4px" }}>Private Result Card — Student / Parent View</h2>
-        <p style={{ color: "#475569", marginTop: 0 }}>Personal result card view for the logged-in student</p>
-
-        {!isPublished ? (
-          <div style={{ border: "1px solid #cbd5e1", borderRadius: "10px", padding: "18px", background: "#ffffff" }}>
-            Result has not been published yet.
-          </div>
-        ) : (
-          <div style={{ border: "1px solid #cbd5e1", borderRadius: "10px", padding: "18px", background: "#ffffff" }}>
-            <div style={{ marginBottom: "14px", fontSize: "14px" }}>
-              <div><strong>Student:</strong> {mockPrivateResultCard.studentName} (Roll No: {mockPrivateResultCard.rollNo})</div>
-              <div><strong>Class:</strong> {mockPrivateResultCard.classGroup}</div>
-              <div><strong>Exam:</strong> {mockPrivateResultCard.examName}</div>
-            </div>
-
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "14px" }}>
-              <thead>
-                <tr style={{ textAlign: "left", borderBottom: "1px solid #e2e8f0" }}>
-                  <th style={{ padding: "8px" }}>Subject</th>
-                  <th style={{ padding: "8px" }}>Marks Obtained</th>
-                  <th style={{ padding: "8px" }}>Max Marks</th>
-                </tr>
-              </thead>
-              <tbody>
-                {mockPrivateResultCard.subjects.map((sub) => (
-                  <tr key={sub.subject} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                    <td style={{ padding: "8px" }}>{sub.subject}</td>
-                    <td style={{ padding: "8px" }}>{sub.obtained}</td>
-                    <td style={{ padding: "8px" }}>{sub.total}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-
-            <div style={{ marginTop: "14px", fontSize: "15px", fontWeight: "600" }}>
-              Total: {totalObtained} / {totalMax} ({percentage}%)
-            </div>
-          </div>
-        )}
-      </div>
-    );
-  }
 
   return (
-    <div style={{ padding: "20px", fontFamily: "sans-serif", maxWidth: "1000px", margin: "0 auto", color: "#0f172a" }}>
-      <h2 style={{ color: "#0f172a", marginBottom: "4px" }}>Examination Marks Entry — Faculty View</h2>
-      <p style={{ color: "#475569", marginTop: 0 }}>Select an examination and enter student marks</p>
-
-      <form onSubmit={handleSaveMarks}>
-        <div
-          style={{
-            border: "1px solid #cbd5e1",
-            borderRadius: "10px",
-            padding: "16px",
-            background: "#ffffff",
-            marginBottom: "14px",
-            display: "flex",
-            flexWrap: "wrap",
-            gap: "12px",
-            alignItems: "flex-end"
-          }}
-        >
-          <div style={{ minWidth: "260px" }}>
-            <label style={{ display: "block", fontSize: "13px", fontWeight: "600", marginBottom: "4px" }}>
-              Select Examination
-            </label>
-            <select
-              value={selectedExam}
-              onChange={(e) => setSelectedExam(e.target.value)}
-              style={{ width: "100%", padding: "8px", borderRadius: "6px", border: "1px solid #cbd5e1" }}
-            >
-              {mockExamsList.map((ex) => (
-                <option key={ex.id} value={ex.name}>
-                  {ex.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <button type="submit" style={{ padding: "9px 16px", cursor: "pointer", fontWeight: "600" }}>
-            Save Marks
+    <div className="p-4 space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl font-semibold">Marks &amp; Result</h2>
+        <div className="flex gap-2">
+          <input
+            type="text"
+            placeholder="Filter by subject..."
+            value={subjectFilter}
+            onChange={(e) => setSubjectFilter(e.target.value)}
+            className="border rounded px-3 py-1.5 text-sm"
+          />
+          <button
+            type="button"
+            onClick={() => loadMarks(subjectFilter)}
+            className="border rounded px-3 py-1.5 text-sm"
+          >
+            Search
           </button>
         </div>
+      </div>
 
-        {statusMessage && (
-          <div
-            style={{
-              marginBottom: "14px",
-              padding: "10px 14px",
-              borderRadius: "8px",
-              background: "#ecfdf5",
-              border: "1px solid #a7f3d0",
-              color: "#065f46",
-              fontSize: "14px"
-            }}
-          >
-            {statusMessage}
-          </div>
-        )}
+      {error && (
+        <div className="border border-red-400 text-red-700 px-3 py-2 rounded text-sm">
+          {error}
+        </div>
+      )}
 
-        <div style={{ border: "1px solid #cbd5e1", borderRadius: "10px", padding: "16px", background: "#ffffff" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "14px" }}>
+      <form
+        onSubmit={handleSubmit}
+        className="grid grid-cols-1 md:grid-cols-6 gap-3 border rounded p-4"
+      >
+        <input
+          type="number"
+          name="student"
+          placeholder="Student ID"
+          value={formData.student}
+          onChange={handleChange}
+          required
+          className="border rounded px-3 py-1.5 text-sm"
+        />
+        <input
+          type="text"
+          name="subject"
+          placeholder="Subject"
+          value={formData.subject}
+          onChange={handleChange}
+          required
+          className="border rounded px-3 py-1.5 text-sm"
+        />
+        <input
+          type="text"
+          name="exam_name"
+          placeholder="Exam Name"
+          value={formData.exam_name}
+          onChange={handleChange}
+          className="border rounded px-3 py-1.5 text-sm"
+        />
+        <input
+          type="number"
+          step="0.01"
+          name="marks_obtained"
+          placeholder="Marks Obtained"
+          value={formData.marks_obtained}
+          onChange={handleChange}
+          required
+          className="border rounded px-3 py-1.5 text-sm"
+        />
+        <input
+          type="number"
+          step="0.01"
+          name="total_marks"
+          placeholder="Total Marks"
+          value={formData.total_marks}
+          onChange={handleChange}
+          required
+          className="border rounded px-3 py-1.5 text-sm"
+        />
+        <button
+          type="submit"
+          disabled={submitting}
+          className="border rounded px-3 py-1.5 text-sm font-medium"
+        >
+          {submitting ? "Saving..." : "Add Marks"}
+        </button>
+      </form>
+
+      {loading ? (
+        <p className="text-sm">Loading marks...</p>
+      ) : (
+        <div className="overflow-x-auto border rounded">
+          <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr style={{ textAlign: "left", borderBottom: "1px solid #e2e8f0" }}>
-                <th style={{ padding: "8px" }}>Roll No</th>
-                <th style={{ padding: "8px" }}>Student Name</th>
-                <th style={{ padding: "8px" }}>Marks Obtained</th>
-                <th style={{ padding: "8px" }}>Max Marks</th>
+              <tr className="border-b">
+                <th className="p-2">Student</th>
+                <th className="p-2">Subject</th>
+                <th className="p-2">Exam</th>
+                <th className="p-2">Marks</th>
+                <th className="p-2">%</th>
+                <th className="p-2">Status</th>
               </tr>
             </thead>
             <tbody>
-              {marksRows.map((row) => (
-                <tr key={row.rollNo} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                  <td style={{ padding: "8px", fontWeight: "600" }}>{row.rollNo}</td>
-                  <td style={{ padding: "8px" }}>{row.name}</td>
-                  <td style={{ padding: "8px" }}>
-                    <input
-                      type="number"
-                      min="0"
-                      max={row.totalMarks}
-                      value={row.obtainedMarks}
-                      onChange={(e) => handleMarkChange(row.rollNo, e.target.value)}
-                      style={{ width: "90px", padding: "6px", borderRadius: "6px", border: "1px solid #cbd5e1" }}
-                    />
+              {records.length === 0 ? (
+                <tr>
+                  <td colSpan="6" className="p-3 text-center">
+                    No marks records found.
                   </td>
-                  <td style={{ padding: "8px" }}>{row.totalMarks}</td>
                 </tr>
-              ))}
+              ) : (
+                records.map((item) => {
+                  const pct = Number(
+                    getPercentage(item.marks_obtained, item.total_marks)
+                  );
+                  return (
+                    <tr key={item.id} className="border-b">
+                      <td className="p-2">
+                        {item.student_name || `Student #${item.student}`}
+                      </td>
+                      <td className="p-2">{item.subject}</td>
+                      <td className="p-2">{item.exam_name}</td>
+                      <td className="p-2">
+                        {item.marks_obtained} / {item.total_marks}
+                      </td>
+                      <td className="p-2">{pct}%</td>
+                      <td className="p-2">{pct >= 35 ? "Pass" : "Fail"}</td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>
-      </form>
+      )}
     </div>
   );
 }
