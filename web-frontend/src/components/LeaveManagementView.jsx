@@ -1,73 +1,140 @@
 
-import React, { useState } from "react";
-import { mockLeaveRequests } from "../mock/campusMockData";
+import React, { useEffect, useState } from "react";
+import {
+  createLeaveRequest,
+  getLeaveRequests,
+  updateLeaveStatus,
+} from "../services/api";
 import "./LeaveManagementView.css";
 
 export default function LeaveManagementView() {
-  const [leaves, setLeaves] = useState(mockLeaveRequests);
-  const [applicant, setApplicant] = useState("Aarav Patel");
-  const [role, setRole] = useState("Student");
-  const [fromDate, setFromDate] = useState("2026-12-14");
-  const [toDate, setToDate] = useState("2026-12-14");
+  const [leaves, setLeaves] = useState([]);
+  const [statusFilter, setStatusFilter] = useState("");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
   const [reason, setReason] = useState("");
+
+  const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [updatingId, setUpdatingId] = useState(null);
   const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
 
-  const handleApplyLeave = (e) => {
+  const loadLeaves = async (statusValue = statusFilter) => {
+    setLoading(true);
+    setError("");
+
+    try {
+      const params = {};
+      if (statusValue) params.status = statusValue;
+
+      const res = await getLeaveRequests(params);
+      const data = res.data;
+      const list = Array.isArray(data) ? data : data.results || [];
+
+      setLeaves(list);
+    } catch (err) {
+      setError(
+        err.response?.data?.detail ||
+        "Failed to load leave applications."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadLeaves("");
+  }, []);
+
+  const handleApplyLeave = async (e) => {
     e.preventDefault();
+    setMessage("");
+    setError("");
 
-    if (!applicant.trim() || !reason.trim()) {
-      setMessage("Please enter applicant name and leave reason.");
+    if (!reason.trim()) {
+      setError("Please enter a leave reason.");
       return;
     }
 
     if (!fromDate || !toDate || toDate < fromDate) {
-      setMessage("Please select valid leave dates.");
+      setError("Please select valid leave dates.");
       return;
     }
 
-    const newItem = {
-      id: Date.now(),
-      applicant: applicant.trim(),
-      role,
-      fromDate,
-      toDate,
-      reason: reason.trim(),
-      status: "Pending"
-    };
+    setSubmitting(true);
 
-    setLeaves((prev) => [newItem, ...prev]);
-    setReason("");
-    setMessage("Leave application submitted successfully!");
+    try {
+      await createLeaveRequest({
+        reason: reason.trim(),
+        start_date: fromDate,
+        end_date: toDate,
+      });
+
+      setReason("");
+      setFromDate("");
+      setToDate("");
+      setMessage("Leave application submitted successfully!");
+
+      await loadLeaves();
+    } catch (err) {
+      const data = err.response?.data;
+      setError(
+        data?.detail ||
+        data?.reason?.[0] ||
+        data?.start_date?.[0] ||
+        "Failed to submit leave application."
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const handleDecision = (id, nextStatus) => {
-    setLeaves((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, status: nextStatus } : item
-      )
-    );
-    setMessage(`Leave application ${nextStatus.toLowerCase()} successfully.`);
+  const handleDecision = async (id, nextStatus) => {
+    setUpdatingId(id);
+    setMessage("");
+    setError("");
+
+    try {
+      await updateLeaveStatus(id, nextStatus);
+
+      setMessage(
+        `Leave application ${nextStatus.toLowerCase()} successfully.`
+      );
+
+      await loadLeaves();
+    } catch (err) {
+      setError(
+        err.response?.data?.detail ||
+        `Failed to ${nextStatus.toLowerCase()} leave application.`
+      );
+    } finally {
+      setUpdatingId(null);
+    }
   };
 
   const pendingCount = leaves.filter(
-    (item) => item.status === "Pending"
+    (item) => item.status === "PENDING"
   ).length;
 
   const approvedCount = leaves.filter(
-    (item) => item.status === "Approved"
+    (item) => item.status === "APPROVED"
   ).length;
 
   const rejectedCount = leaves.filter(
-    (item) => item.status === "Rejected"
+    (item) => item.status === "REJECTED"
   ).length;
 
   const getStatusClass = (status) => {
-    return status.toLowerCase();
+    return (status || "").toLowerCase();
+  };
+
+  const getApplicantName = (item) => {
+    return item.applicant_name || `User #${item.applicant}`;
   };
 
   return (
     <div className="leave-page">
-
       {/* Header */}
       <div className="leave-header">
         <div>
@@ -75,7 +142,7 @@ export default function LeaveManagementView() {
           <h2>Leave Management</h2>
           <p>Manage leave applications, approvals and request status.</p>
         </div>
-        <div className="leave-header-icon">📅</div>
+        <div className="leave-header-icon">📋</div>
       </div>
 
       {/* Statistics */}
@@ -112,34 +179,10 @@ export default function LeaveManagementView() {
             <h3>Apply for Leave</h3>
             <p>Fill in the details to submit a new leave application.</p>
           </div>
-          <span className="leave-form-icon">✎</span>
+          <span className="leave-form-icon">✍</span>
         </div>
 
         <div className="leave-form-grid">
-          <div className="leave-field">
-            <label htmlFor="leaveApplicant">Applicant Name</label>
-            <input
-              id="leaveApplicant"
-              type="text"
-              value={applicant}
-              onChange={(e) => setApplicant(e.target.value)}
-              placeholder="Enter applicant name"
-              required
-            />
-          </div>
-
-          <div className="leave-field">
-            <label htmlFor="leaveRole">Applicant Role</label>
-            <select
-              id="leaveRole"
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-            >
-              <option value="Student">Student</option>
-              <option value="Faculty">Faculty</option>
-            </select>
-          </div>
-
           <div className="leave-field">
             <label htmlFor="leaveFrom">From Date</label>
             <input
@@ -156,7 +199,7 @@ export default function LeaveManagementView() {
             <input
               id="leaveTo"
               type="date"
-              min={fromDate}
+              min={fromDate || undefined}
               value={toDate}
               onChange={(e) => setToDate(e.target.value)}
               required
@@ -178,15 +221,21 @@ export default function LeaveManagementView() {
 
         <div className="leave-form-footer">
           <span>All fields are required.</span>
-          <button type="submit" className="leave-submit-btn">
-            Submit Application →
+          <button
+            type="submit"
+            className="leave-submit-btn"
+            disabled={submitting}
+          >
+            {submitting ? "Submitting..." : "Submit Application →"}
           </button>
         </div>
 
         {message && (
-          <div className="leave-feedback">
-            {message}
-          </div>
+          <div className="leave-feedback">{message}</div>
+        )}
+
+        {error && (
+          <div className="leave-feedback">{error}</div>
         )}
       </form>
 
@@ -197,14 +246,36 @@ export default function LeaveManagementView() {
             <h3>Leave Applications</h3>
             <p>Review and manage submitted leave requests.</p>
           </div>
+
+          <div>
+            <select
+              value={statusFilter}
+              onChange={(e) => {
+                const value = e.target.value;
+                setStatusFilter(value);
+                loadLeaves(value);
+              }}
+              aria-label="Filter leave applications by status"
+            >
+              <option value="">All Status</option>
+              <option value="PENDING">Pending</option>
+              <option value="APPROVED">Approved</option>
+              <option value="REJECTED">Rejected</option>
+            </select>
+          </div>
+
           <span className="leave-total-badge">
             {leaves.length} Applications
           </span>
         </div>
 
-        {leaves.length === 0 ? (
+        {loading ? (
           <div className="leave-empty">
-            <div>📭</div>
+            <p>Loading leave applications...</p>
+          </div>
+        ) : leaves.length === 0 ? (
+          <div className="leave-empty">
+            <div>📄</div>
             <h3>No Applications Found</h3>
             <p>New leave applications will appear here.</p>
           </div>
@@ -214,10 +285,10 @@ export default function LeaveManagementView() {
               <thead>
                 <tr>
                   <th>Applicant</th>
-                  <th>Role</th>
                   <th>Leave Dates</th>
                   <th>Reason</th>
                   <th>Status</th>
+                  <th>Reviewed By</th>
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -226,19 +297,13 @@ export default function LeaveManagementView() {
                 {leaves.map((item) => (
                   <tr key={item.id}>
                     <td>
-                      <strong>{item.applicant}</strong>
-                    </td>
-
-                    <td>
-                      <span className="leave-role-badge">
-                        {item.role}
-                      </span>
+                      <strong>{getApplicantName(item)}</strong>
                     </td>
 
                     <td>
                       <div className="leave-date-cell">
-                        <span>{item.fromDate}</span>
-                        <small>to {item.toDate}</small>
+                        <span>{item.start_date}</span>
+                        <small>to {item.end_date}</small>
                       </div>
                     </td>
 
@@ -247,26 +312,36 @@ export default function LeaveManagementView() {
                     </td>
 
                     <td>
-                      <span className={`leave-status ${getStatusClass(item.status)}`}>
+                      <span
+                        className={`leave-status ${getStatusClass(item.status)}`}
+                      >
                         {item.status}
                       </span>
                     </td>
 
+                    <td>{item.approved_by_name || "-"}</td>
+
                     <td>
-                      {item.status === "Pending" ? (
+                      {item.status === "PENDING" ? (
                         <div className="leave-actions">
                           <button
                             type="button"
                             className="leave-approve-btn"
-                            onClick={() => handleDecision(item.id, "Approved")}
+                            disabled={updatingId === item.id}
+                            onClick={() =>
+                              handleDecision(item.id, "APPROVED")
+                            }
                           >
-                            Approve
+                            {updatingId === item.id ? "Updating..." : "Approve"}
                           </button>
 
                           <button
                             type="button"
                             className="leave-reject-btn"
-                            onClick={() => handleDecision(item.id, "Rejected")}
+                            disabled={updatingId === item.id}
+                            onClick={() =>
+                              handleDecision(item.id, "REJECTED")
+                            }
                           >
                             Reject
                           </button>
@@ -287,7 +362,6 @@ export default function LeaveManagementView() {
         <strong>Reminder:</strong> Review leave dates and reasons carefully
         before approving or rejecting an application.
       </div>
-
     </div>
   );
 }

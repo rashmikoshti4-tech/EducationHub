@@ -14,7 +14,7 @@ import {
   CheckCircle2,
   Users,
   CalendarDays,
-  ArrowUpRight
+  ArrowUpRight,
 } from "lucide-react";
 
 import { mockStudentAttendanceSummary } from "../mock/campusMockData";
@@ -22,24 +22,36 @@ import "./StudentParentDashboard.css";
 
 const latestMarks = [
   { id: 1, subject: "Data Structures", exam: "Mid Term", marks: "24 / 30" },
-  { id: 2, subject: "Database Systems", exam: "Mid Term", marks: "26 / 30" }
+  { id: 2, subject: "Database Systems", exam: "Mid Term", marks: "26 / 30" },
 ];
 
 const recentNotices = [
   { id: 1, title: "Internal Practical Schedule", date: "10 Dec 2026" },
-  { id: 2, title: "Winter Vacation Notice", date: "08 Dec 2026" }
+  { id: 2, title: "Winter Vacation Notice", date: "08 Dec 2026" },
 ];
 
 const feeSummary = {
   totalFee: "₹28,000",
   paidFee: "₹20,000",
   pendingFee: "₹8,000",
-  status: "Partially Paid"
+  status: "Partially Paid",
 };
 
 const assignments = [
-  { id: 1, title: "Data Structures Assignment", subject: "Computer Science", due: "18 Dec 2026", status: "Pending" },
-  { id: 2, title: "Database Practical File", subject: "Database Systems", due: "20 Dec 2026", status: "Submitted" }
+  {
+    id: 1,
+    title: "Data Structures Assignment",
+    subject: "Computer Science",
+    due: "18 Dec 2026",
+    status: "Pending",
+  },
+  {
+    id: 2,
+    title: "Database Practical File",
+    subject: "Database Systems",
+    due: "20 Dec 2026",
+    status: "Submitted",
+  },
 ];
 
 export default function StudentParentDashboard({ roleLabel = "Student" }) {
@@ -61,9 +73,7 @@ export default function StudentParentDashboard({ roleLabel = "Student" }) {
           <span className="sp-eyebrow">
             EDUCATION HUB / {isParent ? "PARENT PORTAL" : "STUDENT PORTAL"}
           </span>
-          <h1>
-            {isParent ? "Parent Dashboard" : "Student Dashboard"}
-          </h1>
+          <h1>{isParent ? "Parent Dashboard" : "Student Dashboard"}</h1>
           <p>
             {isParent
               ? "Stay connected with your child's academic journey."
@@ -99,88 +109,30 @@ export default function StudentParentDashboard({ roleLabel = "Student" }) {
           </section>
 
           <section className="sp-stat-grid">
-            <StatCard
-              icon={<CalendarCheck />}
-              label="Child's Attendance"
-              value={`${avgAttendance}%`}
-              note="Overall attendance"
-            />
-            <StatCard
-              icon={<BookOpen />}
-              label="Latest Result"
-              value={latestMarks[0].marks}
-              note={latestMarks[0].subject}
-            />
-            <StatCard
-              icon={<Bell />}
-              label="Recent Notices"
-              value={recentNotices.length}
-              note="Campus announcements"
-            />
-            <StatCard
-              icon={<Wallet />}
-              label="Pending Fees"
-              value={feeSummary.pendingFee}
-              note={feeSummary.status}
-            />
+            <StatCard icon={<CalendarCheck />} label="Child's Attendance" value={`${avgAttendance}%`} note="Overall attendance" />
+            <StatCard icon={<BookOpen />} label="Latest Result" value={latestMarks[0].marks} note={latestMarks[0].subject} />
+            <StatCard icon={<Bell />} label="Recent Notices" value={recentNotices.length} note="Campus announcements" />
+            <StatCard icon={<Wallet />} label="Pending Fees" value={feeSummary.pendingFee} note={feeSummary.status} />
           </section>
 
           <div className="sp-content-grid">
             <section className="sp-panel">
-              <PanelHeading
-                icon={<TrendingUp />}
-                title="Academic Performance"
-                subtitle="Latest examination results"
-              />
-              <div className="sp-mark-list">
-                {latestMarks.map((item) => (
-                  <div className="sp-mark-row" key={item.id}>
-                    <div className="sp-list-icon"><BookOpen size={18} /></div>
-                    <div className="sp-list-main">
-                      <strong>{item.subject}</strong>
-                      <span>{item.exam}</span>
-                    </div>
-                    <strong className="sp-mark-value">{item.marks}</strong>
-                  </div>
-                ))}
-              </div>
+              <PanelHeading icon={<TrendingUp />} title="Academic Performance" subtitle="Latest examination results" />
+              <MarksList />
             </section>
 
             <section className="sp-panel">
-              <PanelHeading
-                icon={<Wallet />}
-                title="Fee Overview"
-                subtitle="Student fee payment summary"
-              />
-              <div className="sp-fee-status">
-                <span>Payment status</span>
-                <strong>{feeSummary.status}</strong>
-              </div>
-              <div className="sp-fee-bar">
-                <div style={{ width: "71.4%" }} />
-              </div>
-              <div className="sp-fee-details">
-                <div><span>Total fee</span><strong>{feeSummary.totalFee}</strong></div>
-                <div><span>Paid amount</span><strong>{feeSummary.paidFee}</strong></div>
-                <div><span>Pending amount</span><strong className="sp-gold-text">{feeSummary.pendingFee}</strong></div>
-              </div>
+              <PanelHeading icon={<Wallet />} title="Fee Overview" subtitle="Student fee payment summary" />
+              <FeeOverview />
             </section>
 
             <section className="sp-panel">
-              <PanelHeading
-                icon={<Bell />}
-                title="Campus Notices"
-                subtitle="Latest announcements"
-              />
+              <PanelHeading icon={<Bell />} title="Campus Notices" subtitle="Latest announcements" />
               <NoticeList />
             </section>
 
             <section className="sp-panel">
-              <PanelHeading
-                icon={<CalendarDays />}
-                title="Leave & Updates"
-                subtitle="Student activity updates"
-              />
+              <PanelHeading icon={<CalendarDays />} title="Leave & Updates" subtitle="Student activity updates" />
               <div className="sp-update-item">
                 <div className="sp-update-icon"><Clock size={18} /></div>
                 <div>
@@ -212,59 +164,20 @@ export default function StudentParentDashboard({ roleLabel = "Student" }) {
           </section>
 
           <section className="sp-stat-grid">
-            <StatCard
-              icon={<CalendarCheck />}
-              label="Overall Attendance"
-              value={`${avgAttendance}%`}
-              note="Your attendance record"
-            />
-            <StatCard
-              icon={<BookOpen />}
-              label="Latest Marks"
-              value={latestMarks[0].marks}
-              note={latestMarks[0].subject}
-            />
-            <StatCard
-              icon={<ClipboardList />}
-              label="Assignments"
-              value={assignments.length}
-              note="Current assignment records"
-            />
-            <StatCard
-              icon={<Bell />}
-              label="New Notices"
-              value={recentNotices.length}
-              note="Campus announcements"
-            />
+            <StatCard icon={<CalendarCheck />} label="Overall Attendance" value={`${avgAttendance}%`} note="Your attendance record" />
+            <StatCard icon={<BookOpen />} label="Latest Marks" value={latestMarks[0].marks} note={latestMarks[0].subject} />
+            <StatCard icon={<ClipboardList />} label="Assignments" value={assignments.length} note="Current assignment records" />
+            <StatCard icon={<Bell />} label="New Notices" value={recentNotices.length} note="Campus announcements" />
           </section>
 
           <div className="sp-content-grid">
             <section className="sp-panel">
-              <PanelHeading
-                icon={<TrendingUp />}
-                title="Latest Examination Results"
-                subtitle="Your recent academic performance"
-              />
-              <div className="sp-mark-list">
-                {latestMarks.map((item) => (
-                  <div className="sp-mark-row" key={item.id}>
-                    <div className="sp-list-icon"><BookOpen size={18} /></div>
-                    <div className="sp-list-main">
-                      <strong>{item.subject}</strong>
-                      <span>{item.exam}</span>
-                    </div>
-                    <strong className="sp-mark-value">{item.marks}</strong>
-                  </div>
-                ))}
-              </div>
+              <PanelHeading icon={<TrendingUp />} title="Latest Examination Results" subtitle="Your recent academic performance" />
+              <MarksList />
             </section>
 
             <section className="sp-panel">
-              <PanelHeading
-                icon={<ClipboardList />}
-                title="My Assignments"
-                subtitle="Keep track of your coursework"
-              />
+              <PanelHeading icon={<ClipboardList />} title="My Assignments" subtitle="Keep track of your coursework" />
               {assignments.map((item) => (
                 <div className="sp-assignment-row" key={item.id}>
                   <div className="sp-list-icon"><FileText size={18} /></div>
@@ -280,32 +193,13 @@ export default function StudentParentDashboard({ roleLabel = "Student" }) {
             </section>
 
             <section className="sp-panel">
-              <PanelHeading
-                icon={<Bell />}
-                title="Campus Notices"
-                subtitle="Stay updated with announcements"
-              />
+              <PanelHeading icon={<Bell />} title="Campus Notices" subtitle="Stay updated with announcements" />
               <NoticeList />
             </section>
 
             <section className="sp-panel">
-              <PanelHeading
-                icon={<Wallet />}
-                title="My Fee Summary"
-                subtitle="Your current fee payment status"
-              />
-              <div className="sp-fee-status">
-                <span>Payment status</span>
-                <strong>{feeSummary.status}</strong>
-              </div>
-              <div className="sp-fee-bar">
-                <div style={{ width: "71.4%" }} />
-              </div>
-              <div className="sp-fee-details">
-                <div><span>Total fee</span><strong>{feeSummary.totalFee}</strong></div>
-                <div><span>Paid amount</span><strong>{feeSummary.paidFee}</strong></div>
-                <div><span>Pending amount</span><strong className="sp-gold-text">{feeSummary.pendingFee}</strong></div>
-              </div>
+              <PanelHeading icon={<Wallet />} title="My Fee Summary" subtitle="Your current fee payment status" />
+              <FeeOverview />
             </section>
           </div>
         </>
@@ -342,6 +236,42 @@ function PanelHeading({ icon, title, subtitle }) {
       </div>
       <ArrowUpRight className="sp-panel-arrow" size={18} />
     </div>
+  );
+}
+
+function MarksList() {
+  return (
+    <div className="sp-mark-list">
+      {latestMarks.map((item) => (
+        <div className="sp-mark-row" key={item.id}>
+          <div className="sp-list-icon"><BookOpen size={18} /></div>
+          <div className="sp-list-main">
+            <strong>{item.subject}</strong>
+            <span>{item.exam}</span>
+          </div>
+          <strong className="sp-mark-value">{item.marks}</strong>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function FeeOverview() {
+  return (
+    <>
+      <div className="sp-fee-status">
+        <span>Payment status</span>
+        <strong>{feeSummary.status}</strong>
+      </div>
+      <div className="sp-fee-bar">
+        <div style={{ width: "71.4%" }} />
+      </div>
+      <div className="sp-fee-details">
+        <div><span>Total fee</span><strong>{feeSummary.totalFee}</strong></div>
+        <div><span>Paid amount</span><strong>{feeSummary.paidFee}</strong></div>
+        <div><span>Pending amount</span><strong className="sp-gold-text">{feeSummary.pendingFee}</strong></div>
+      </div>
+    </>
   );
 }
 

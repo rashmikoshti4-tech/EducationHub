@@ -2,14 +2,14 @@
 import React, { useState } from "react";
 import {
   mockStudentsForAttendance,
-  mockStudentAttendanceSummary
+  mockStudentAttendanceSummary,
 } from "../mock/campusMockData";
 import "./SmartAttendanceView.css";
 
 const mockDayWiseRecords = [
   { date: "2026-12-10", subject: "Data Structures", status: "Present" },
   { date: "2026-12-09", subject: "Database Systems", status: "Present" },
-  { date: "2026-12-08", subject: "Web Technologies", status: "Absent" }
+  { date: "2026-12-08", subject: "Web Technologies", status: "Absent" },
 ];
 
 export default function SmartAttendanceView({ viewRole = "faculty" }) {
@@ -34,7 +34,7 @@ export default function SmartAttendanceView({ viewRole = "faculty" }) {
   const handleSaveAttendance = (e) => {
     e.preventDefault();
     setSavedMessage(
-      `Sample attendance saved for ${selectedSubject} on ${selectedDate}.`
+      `Demo attendance saved for ${selectedSubject} on ${selectedDate}.`
     );
   };
 
@@ -57,18 +57,15 @@ export default function SmartAttendanceView({ viewRole = "faculty" }) {
                 <span className="summary-subject">{item.subject}</span>
                 <span className="summary-card-icon">📚</span>
               </div>
-
               <h3>{item.percentage}%</h3>
-
               <div className="attendance-progress-track">
                 <div
                   className="attendance-progress-fill"
                   style={{
-                    width: `${Math.max(0, Math.min(100, item.percentage))}%`
+                    width: `${Math.max(0, Math.min(100, item.percentage))}%`,
                   }}
                 />
               </div>
-
               <p>
                 Attended: <strong>{item.attended} / {item.total}</strong>
               </p>
@@ -160,7 +157,7 @@ export default function SmartAttendanceView({ viewRole = "faculty" }) {
           </div>
 
           <button className="attendance-save-btn" type="submit">
-            Save Attendance
+            Save Demo Attendance
           </button>
         </div>
       </form>

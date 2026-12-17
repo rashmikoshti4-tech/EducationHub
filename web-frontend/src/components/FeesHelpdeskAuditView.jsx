@@ -1,53 +1,127 @@
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   mockFeeLedger,
   mockHelpdeskTickets,
-  mockAuditLogs
+  mockAuditLogs,
 } from "../mock/campusMockData";
+import { createFeeRecord, getFeeRecords } from "../services/api";
 import "./FeesHelpdeskAuditView.css";
 
 export default function FeesHelpdeskAuditView() {
-  const [paidAmount, setPaidAmount] = useState(mockFeeLedger.paidAmount);
-  const [paymentInput, setPaymentInput] = useState("");
-  const [receiptMsg, setReceiptMsg] = useState("");
+  const [records, setRecords] = useState([]);
+  const [statusFilter, setStatusFilter] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
+  const [paidAmount] = useState(mockFeeLedger.paidAmount);
   const [tickets, setTickets] = useState(mockHelpdeskTickets);
   const [ticketCategory, setTicketCategory] = useState("Helpdesk");
   const [ticketSubject, setTicketSubject] = useState("");
   const [ticketMsg, setTicketMsg] = useState("");
+
+  const [formData, setFormData] = useState({
+    student: "",
+    title: "Semester Fee",
+    amount: "",
+    due_date: "",
+    status: "PENDING",
+  });
 
   const pendingAmount = Math.max(
     0,
     mockFeeLedger.totalFee - paidAmount
   );
 
+  const paymentProgress =
+    mockFeeLedger.totalFee > 0
+      ? Math.min(
+          (paidAmount / mockFeeLedger.totalFee) * 100,
+          100
+        )
+      : 0;
+
   const formatCurrency = (amount) =>
-    `₹${Number(amount).toLocaleString("en-IN")}`;
+    `₹${Number(amount || 0).toLocaleString("en-IN")}`;
 
-  const handleRecordPayment = (e) => {
-    e.preventDefault();
+  const loadFees = async (statusValue = statusFilter) => {
+    setLoading(true);
+    setError("");
 
-    const amount = Number(paymentInput);
+    try {
+      const params = {};
+      if (statusValue) params.status = statusValue;
 
-    if (!amount || amount <= 0) {
-      setReceiptMsg("Please enter a valid payment amount.");
-      return;
-    }
+      const res = await getFeeRecords(params);
+      const data = res.data;
 
-    if (amount > pendingAmount) {
-      setReceiptMsg(
-        `Payment cannot exceed the pending amount of ${formatCurrency(pendingAmount)}.`
+      setRecords(
+        Array.isArray(data)
+          ? data
+          : Array.isArray(data?.results)
+            ? data.results
+            : []
       );
-      return;
+    } catch (err) {
+      setError(
+        err.response?.data?.detail ||
+          "Failed to load fee records. Please try again."
+      );
+    } finally {
+      setLoading(false);
     }
+  };
 
-    setPaidAmount((prev) => prev + amount);
-    setPaymentInput("");
+  useEffect(() => {
+    loadFees("");
+  }, []);
 
-    setReceiptMsg(
-      `Payment of ${formatCurrency(amount)} recorded successfully. Receipt: ${mockFeeLedger.receiptNo}`
-    );
+  const handleFormChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  const handleFeeSubmit = async (e) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setError("");
+    setSuccess("");
+
+    try {
+      await createFeeRecord({
+        student: Number(formData.student),
+        title: formData.title.trim() || "Semester Fee",
+        amount: Number(formData.amount),
+        due_date: formData.due_date || null,
+        status: formData.status,
+      });
+
+      setFormData({
+        student: "",
+        title: "Semester Fee",
+        amount: "",
+        due_date: "",
+        status: "PENDING",
+      });
+
+      setSuccess("Fee record created successfully.");
+      await loadFees(statusFilter);
+    } catch (err) {
+      const data = err.response?.data;
+      const message =
+        data?.detail ||
+        Object.values(data || {}).flat().join(" ") ||
+        "Failed to save fee record.";
+
+      setError(message);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleCreateTicket = (e) => {
@@ -63,18 +137,13 @@ export default function FeesHelpdeskAuditView() {
       category: ticketCategory,
       subject: ticketSubject.trim(),
       status: "Open",
-      updatedAt: new Date().toISOString().slice(0, 10)
+      updatedAt: new Date().toISOString().slice(0, 10),
     };
 
     setTickets((prev) => [newTicket, ...prev]);
     setTicketSubject("");
-    setTicketMsg("Your ticket has been raised successfully.");
+    setTicketMsg("Demo ticket created successfully.");
   };
-
-  const paymentProgress =
-    mockFeeLedger.totalFee > 0
-      ? Math.min((paidAmount / mockFeeLedger.totalFee) * 100, 100)
-      : 0;
 
   return (
     <main className="fees-page">
@@ -96,14 +165,14 @@ export default function FeesHelpdeskAuditView() {
           <div>
             <span className="fees-section-label">FINANCE</span>
             <h3>Fee Management &amp; Receipt</h3>
-            <p>View fee details and record a demo payment.</p>
+            <p>View fee details and manage fee records.</p>
           </div>
           <span className="fees-section-icon">₹</span>
         </div>
 
         <div className="fees-student-info">
           <div>
-            <span>Student Name</span>
+            <span>Demo Student</span>
             <strong>{mockFeeLedger.studentName}</strong>
           </div>
           <div>
@@ -129,7 +198,7 @@ export default function FeesHelpdeskAuditView() {
 
         <div className="fees-progress-area">
           <div className="fees-progress-label">
-            <span>Payment Progress</span>
+            <span>Demo Payment Progress</span>
             <strong>{paymentProgress.toFixed(0)}%</strong>
           </div>
           <div
@@ -144,35 +213,14 @@ export default function FeesHelpdeskAuditView() {
               style={{ width: `${paymentProgress}%` }}
             />
           </div>
+          <small>
+            This is sample data, not a verified online payment.
+          </small>
         </div>
-
-        <form className="fees-payment-form" onSubmit={handleRecordPayment}>
-          <div className="fees-field">
-            <label htmlFor="paymentAmount">Payment Amount (₹)</label>
-            <input
-              id="paymentAmount"
-              type="number"
-              min="1"
-              max={pendingAmount}
-              value={paymentInput}
-              onChange={(e) => setPaymentInput(e.target.value)}
-              placeholder="Enter amount"
-              disabled={pendingAmount === 0}
-            />
-          </div>
-
-          <button
-            type="submit"
-            className="fees-primary-btn"
-            disabled={pendingAmount === 0}
-          >
-            {pendingAmount === 0 ? "Fee Fully Paid" : "Record Payment"}
-          </button>
-        </form>
 
         <div className="fees-receipt-details">
           <div>
-            <span>Receipt Number</span>
+            <span>Demo Receipt Number</span>
             <strong>{mockFeeLedger.receiptNo}</strong>
           </div>
           <div>
@@ -185,9 +233,150 @@ export default function FeesHelpdeskAuditView() {
           </div>
         </div>
 
-        {receiptMsg && (
+        {/* Backend Fee Records */}
+        <div className="fees-list-heading">
+          <h4>Backend Fee Records</h4>
+          <span>{records.length} Records</span>
+        </div>
+
+        {error && (
+          <div className="fees-feedback" role="alert">
+            {error}
+          </div>
+        )}
+
+        {success && (
           <div className="fees-feedback" role="status">
-            {receiptMsg}
+            {success}
+          </div>
+        )}
+
+        <form className="fees-payment-form" onSubmit={handleFeeSubmit}>
+          <div className="fees-field">
+            <label htmlFor="feeStudent">Student ID</label>
+            <input
+              id="feeStudent"
+              type="number"
+              name="student"
+              min="1"
+              value={formData.student}
+              onChange={handleFormChange}
+              placeholder="Enter student ID"
+              required
+            />
+          </div>
+
+          <div className="fees-field">
+            <label htmlFor="feeTitle">Fee Title</label>
+            <input
+              id="feeTitle"
+              name="title"
+              value={formData.title}
+              onChange={handleFormChange}
+              placeholder="Fee title"
+              required
+            />
+          </div>
+
+          <div className="fees-field">
+            <label htmlFor="feeAmount">Amount (₹)</label>
+            <input
+              id="feeAmount"
+              type="number"
+              name="amount"
+              min="0.01"
+              step="0.01"
+              value={formData.amount}
+              onChange={handleFormChange}
+              placeholder="Enter amount"
+              required
+            />
+          </div>
+
+          <div className="fees-field">
+            <label htmlFor="feeDueDate">Due Date</label>
+            <input
+              id="feeDueDate"
+              type="date"
+              name="due_date"
+              value={formData.due_date}
+              onChange={handleFormChange}
+            />
+          </div>
+
+          <div className="fees-field">
+            <label htmlFor="feeStatus">Status</label>
+            <select
+              id="feeStatus"
+              name="status"
+              value={formData.status}
+              onChange={handleFormChange}
+            >
+              <option value="PENDING">Pending</option>
+              <option value="PAID">Paid</option>
+              <option value="OVERDUE">Overdue</option>
+            </select>
+          </div>
+
+          <button
+            type="submit"
+            className="fees-primary-btn"
+            disabled={submitting}
+          >
+            {submitting ? "Saving..." : "Add Fee Record"}
+          </button>
+        </form>
+
+        <div className="fees-list-heading">
+          <h4>Fee Records</h4>
+          <select
+            value={statusFilter}
+            onChange={(e) => {
+              const value = e.target.value;
+              setStatusFilter(value);
+              loadFees(value);
+            }}
+          >
+            <option value="">All Status</option>
+            <option value="PAID">Paid</option>
+            <option value="PENDING">Pending</option>
+            <option value="OVERDUE">Overdue</option>
+          </select>
+        </div>
+
+        {loading ? (
+          <p>Loading fee records...</p>
+        ) : (
+          <div className="fees-ticket-list">
+            {records.length > 0 ? (
+              records.map((item) => (
+                <article className="fees-ticket-item" key={item.id}>
+                  <div className="fees-ticket-main">
+                    <strong>
+                      {item.student_name || `Student #${item.student}`}
+                    </strong>
+                    <span>{item.title}</span>
+                    <small>
+                      Due: {item.due_date || "Not specified"}
+                    </small>
+                    <small>
+                      Amount: {formatCurrency(item.amount)}
+                    </small>
+                  </div>
+                  <span
+                    className={`fees-status-badge ${String(
+                      item.status
+                    ).toLowerCase()}`}
+                  >
+                    {item.status}
+                  </span>
+                </article>
+              ))
+            ) : (
+              <div className="fees-empty-state">
+                No fee records found.
+              </div>
+            )}
           </div>
         )}
       </section>
@@ -198,7 +387,7 @@ export default function FeesHelpdeskAuditView() {
           <div>
             <span className="fees-section-label">STUDENT SUPPORT</span>
             <h3>Helpdesk &amp; Hostel Requests</h3>
-            <p>Submit an issue or request and view your ticket history.</p>
+            <p>Submit a demo support request and view sample tickets.</p>
           </div>
           <span className="fees-section-icon">?</span>
         </div>
@@ -228,7 +417,7 @@ export default function FeesHelpdeskAuditView() {
           </div>
 
           <button type="submit" className="fees-primary-btn">
-            Raise Ticket
+            Raise Demo Ticket
           </button>
         </form>
 
@@ -277,7 +466,7 @@ export default function FeesHelpdeskAuditView() {
           <div>
             <span className="fees-section-label">SYSTEM ACTIVITY</span>
             <h3>Admin Audit Log</h3>
-            <p>Review recorded administrative actions and timestamps.</p>
+            <p>Review sample administrative activities.</p>
           </div>
           <span className="fees-section-icon">≡</span>
         </div>
