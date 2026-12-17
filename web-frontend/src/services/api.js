@@ -1,4 +1,3 @@
-
 import axios from "axios";
 
 const API_BASE_URL =
@@ -9,13 +8,18 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-  const token =
-    localStorage.getItem("accessToken") ||
-    localStorage.getItem("access_token") ||
-    localStorage.getItem("token");
+  const isAuthPublicRoute =
+    config.url?.includes("/api/auth/login/") ||
+    config.url?.includes("/api/auth/register/") ||
+    config.url?.includes("/api/auth/token/refresh/");
 
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+  if (!isAuthPublicRoute) {
+    const token =
+      localStorage.getItem("access_token") || localStorage.getItem("token");
+
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
   }
 
   return config;
@@ -23,17 +27,11 @@ api.interceptors.request.use((config) => {
 
 // Authentication APIs
 export const authApi = {
-  login: (credentials) =>
-    api.post("/api/auth/login/", credentials),
+  register: (payload) => api.post("/api/auth/register/", payload),
 
-  register: (data) =>
-    api.post("/api/auth/register/", data),
+  login: (payload) => api.post("/api/auth/login/", payload),
 
-  verify2FA: (data) =>
-    api.post("/api/auth/2fa/verify/", data),
-
-  getMe: () =>
-    api.get("/api/auth/me/"),
+  getMe: () => api.get("/api/auth/me/"),
 
   refreshToken: (refreshToken) =>
     api.post("/api/auth/token/refresh/", {

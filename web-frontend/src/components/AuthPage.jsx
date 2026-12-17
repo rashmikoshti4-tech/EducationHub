@@ -1,20 +1,10 @@
-
 import { useState } from "react";
 import {
-  GraduationCap,
-  Mail,
-  Lock,
-  User,
-  Eye,
-  EyeOff,
-  ArrowRight,
-  BookOpen,
-  ShieldCheck,
-  Users,
-  ArrowLeft,
+  GraduationCap, Mail, Lock, User, Eye, EyeOff,
+  ArrowRight, BookOpen, ShieldCheck, Users, ArrowLeft, KeyRound
 } from "lucide-react";
-
 import { authApi } from "../services/api";
+import api from "../services/api";
 import "./AuthPage.css";
 
 export default function AuthPage({ onLogin, selectedPortal, onBack }) {
@@ -24,197 +14,125 @@ export default function AuthPage({ onLogin, selectedPortal, onBack }) {
   const [loading, setLoading] = useState(false);
 
   const [otpStep, setOtpStep] = useState(false);
-  const [otp, setOtp] = useState("");
-  const [pendingUsername, setPendingUsername] = useState("");
+  const [otpUsername, setOtpUsername] = useState("");
+  const [otpCode, setOtpCode] = useState("");
 
   const [form, setForm] = useState({
-    username: "",
+    name: "",
     email: "",
     password: "",
     role: "STUDENT",
   });
 
   const portalName =
-    selectedPortal === "SCHOOL"
-      ? "School Portal"
-      : "College Portal";
+    selectedPortal === "SCHOOL" ? "School Portal" : "College Portal";
 
-  // Update form values
   const update = (e) => {
-    const { name, value } = e.target;
-
-    setForm((previous) => ({
-      ...previous,
-      [name]: value,
-    }));
-
+    setForm({ ...form, [e.target.name]: e.target.value });
     setNotice("");
   };
 
-  // Backend error handling
-  const getError = (error) => {
-    const data = error.response?.data;
-    const status = error.response?.status;
+  const completeAuthLogin = async (data) => {
+    const access = data.access || data.tokens?.access;
+    const refresh = data.refresh || data.tokens?.refresh;
+    if (access) localStorage.setItem("access_token", access);
+    if (refresh) localStorage.setItem("refresh_token", refresh);
 
-    console.error("API ERROR:", error);
-    console.error("BACKEND RESPONSE:", data);
-
-    if (!error.response) {
-      return "Cannot connect to backend. Please check if server is running.";
-    }
-
-    if (typeof data === "string") {
-      if (
-        data.trim().startsWith("<!DOCTYPE") ||
-        data.trim().startsWith("<html") ||
-        data.trim().startsWith("<")
-      ) {
-        return `Server returned an HTML error (HTTP ${status}). Check the API URL and backend terminal.`;
-      }
-
-      return data;
-    }
-
-    if (data?.detail) {
-      return data.detail;
-    }
-
-    if (data?.message) {
-      return data.message;
-    }
-
-    if (data?.non_field_errors) {
-      return data.non_field_errors.join(" ");
-    }
-
-    if (data && typeof data === "object") {
-      const firstError = Object.values(data).flat()[0];
-
-      if (typeof firstError === "string") {
-        return firstError;
+    let userObj = data.user || null;
+    if (!userObj && access) {
+      try {
+        const meRes = await authApi.getMe();
+        userObj = meRes.data || null;
+      } catch {
+        userObj = null;
       }
     }
 
-    return `Request failed (HTTP ${status}). Check backend terminal.`;
+    const role = userObj?.role || data.role || form.role;
+    onLogin(role, selectedPortal, userObj || data);
   };
 
-  // Complete successful login
-  const completeLogin = (data) => {
-    if (!data?.access || !data?.refresh || !data?.user) {
-      setNotice(
-        "Login response is incomplete. Please contact administrator."
-      );
-      return;
-    }
-
-    localStorage.setItem("accessToken", data.access);
-    localStorage.setItem("refreshToken", data.refresh);
-    localStorage.setItem("user", JSON.stringify(data.user));
-
-    onLogin(
-      data.user.role,
-      selectedPortal,
-      data.user
-    );
-  };
-
-  // Login, registration and OTP submission
   const submit = async (e) => {
     e.preventDefault();
-
     setNotice("");
     setLoading(true);
 
     try {
-      // OTP verification
       if (otpStep) {
-        const response = await authApi.verify2FA({
-          username: pendingUsername,
-          otp: otp,
+        const res = await api.post("/api/auth/2fa/verify/", {
+          username: otpUsername,
+          otp: otpCode.trim(),
         });
-
-        completeLogin(response.data);
+        await completeAuthLogin(res.data || {});
         return;
       }
 
-      // Registration
       if (mode === "register") {
-        const response = await authApi.register({
-          username: form.username,
-          email: form.email,
+        await authApi.register({
+          full_name: form.name.trim(),
+          username: form.email.split("@")[0].trim(),
+          email: form.email.trim(),
           password: form.password,
           role: form.role,
+          institution_type: selectedPortal,
         });
-
         setNotice(
-          response.data.message ||
-          "Registration successful! Your account is pending admin approval."
+          "Registration submitted! Your account is pending admin approval."
         );
-
-        setMode("login");
-
-        setForm((previous) => ({
-          ...previous,
-          password: "",
-        }));
-
         return;
       }
 
-      // Normal login
-      const response = await authApi.login({
-        username: form.username,
+      const rawIdentifier = form.email.trim();
+      const derivedUsername = rawIdentifier.includes("@")
+        ? rawIdentifier.split("@")[0].trim()
+        : rawIdentifier;
+
+      const res = await authApi.login({
+        username: derivedUsername,
         password: form.password,
       });
 
-      // Admin / Faculty OTP
-      if (response.data.otp_required) {
-        setPendingUsername(
-          response.data.username || form.username
-        );
-
+      const data = res.data || {};
+      if (data.otp_required) {
+        setOtpUsername(data.username || derivedUsername);
+        setOtpCode("");
         setOtpStep(true);
-
         setNotice(
-          response.data.message ||
-          "OTP sent. Please check your registered email."
+          data.message || "2FA OTP sent. Enter the 6-digit OTP to continue."
         );
-
         return;
       }
 
-      // Student / Parent direct login
-      completeLogin(response.data);
+      await completeAuthLogin(data);
+    } catch (err) {
+      const errData = err.response?.data;
+      const firstFieldError =
+        errData && typeof errData === "object"
+          ? Object.entries(errData).find(
+              ([, v]) => Array.isArray(v) && v.length
+            )
+          : null;
 
-    } catch (error) {
-      setNotice(getError(error));
+      const detail =
+        errData?.detail ||
+        errData?.non_field_errors?.[0] ||
+        (firstFieldError
+          ? `${firstFieldError[0]}: ${firstFieldError[1][0]}`
+          : null) ||
+        "Request failed. Please check your details.";
+      setNotice(detail);
     } finally {
       setLoading(false);
     }
   };
 
-  // Back button
-  const handleBack = () => {
-    if (otpStep) {
-      setOtpStep(false);
-      setOtp("");
-      setNotice("");
-    } else {
-      onBack();
-    }
-  };
-
   return (
     <div className="auth-page">
-
-      {/* LEFT SIDE */}
       <div className="auth-left">
-
         <div className="auth-brand">
           <div className="auth-brand-icon">
             <GraduationCap size={30} />
           </div>
-
           <div>
             <strong>Education Hub</strong>
             <span>SMART CAMPUS MANAGEMENT</span>
@@ -222,81 +140,55 @@ export default function AuthPage({ onLogin, selectedPortal, onBack }) {
         </div>
 
         <div className="auth-hero">
-
-          <span className="auth-eyebrow">
-            {portalName.toUpperCase()}
-          </span>
-
-          <h1>
-            Learn. Grow.
-            <br />
-            Achieve More.
-          </h1>
-
+          <span className="auth-eyebrow">{portalName.toUpperCase()}</span>
+          <h1>Learn. Grow.<br />Achieve More.</h1>
           <p>
             One connected platform for students, faculty,
             parents and administrators.
           </p>
 
           <div className="auth-feature">
-            <div>
-              <BookOpen size={20} />
-            </div>
-
+            <div><BookOpen size={20} /></div>
             <section>
               <strong>Smart Learning</strong>
-              <span>
-                Courses, assignments and study resources.
-              </span>
+              <span>Courses, assignments and study resources.</span>
             </section>
           </div>
 
           <div className="auth-feature">
-            <div>
-              <Users size={20} />
-            </div>
-
+            <div><Users size={20} /></div>
             <section>
               <strong>Connected Campus</strong>
-              <span>
-                Stay connected with your institution.
-              </span>
+              <span>Stay connected with your institution.</span>
             </section>
           </div>
 
           <div className="auth-feature">
-            <div>
-              <ShieldCheck size={20} />
-            </div>
-
+            <div><ShieldCheck size={20} /></div>
             <section>
               <strong>Secure Access</strong>
-              <span>
-                Role-based access for every user.
-              </span>
+              <span>Role-based access for every user.</span>
             </section>
           </div>
-
         </div>
 
         <div className="auth-left-footer">
           Education Hub © 2026. All rights reserved.
         </div>
-
       </div>
 
-      {/* RIGHT SIDE */}
       <div className="auth-right">
-
         <div className="auth-card">
-
           <button
             type="button"
             className="auth-back-button"
-            onClick={handleBack}
+            onClick={() => {
+              setOtpStep(false);
+              setOtpCode("");
+              onBack();
+            }}
           >
-            <ArrowLeft size={17} />
-            {otpStep ? "Back to Login" : "Change Portal"}
+            <ArrowLeft size={17} /> Change Portal
           </button>
 
           <div className="auth-card-logo">
@@ -309,24 +201,22 @@ export default function AuthPage({ onLogin, selectedPortal, onBack }) {
 
           <h2>
             {otpStep
-              ? "Verify OTP"
+              ? "Verify 2FA OTP"
               : mode === "login"
-                ? "Welcome back!"
-                : "Create your account"}
+              ? "Welcome back!"
+              : "Create your account"}
           </h2>
 
           <p className="auth-description">
             {otpStep
-              ? "Enter the 6-digit OTP sent to your registered email."
+              ? `Enter the 6-digit OTP sent for ${otpUsername}.`
               : mode === "login"
-                ? `Enter your details to access your ${selectedPortal.toLowerCase()} portal.`
-                : `Join your ${selectedPortal.toLowerCase()} digital learning community.`}
+              ? `Enter your details to access your ${selectedPortal.toLowerCase()} portal.`
+              : `Join your ${selectedPortal.toLowerCase()} digital learning community.`}
           </p>
 
-          {/* LOGIN / REGISTER TABS */}
           {!otpStep && (
             <div className="auth-tabs">
-
               <button
                 className={mode === "login" ? "selected" : ""}
                 onClick={() => {
@@ -348,225 +238,156 @@ export default function AuthPage({ onLogin, selectedPortal, onBack }) {
               >
                 Register
               </button>
-
             </div>
           )}
 
-          {/* FORM */}
           <form onSubmit={submit}>
-
             {otpStep ? (
-
-              // OTP INPUT
               <label className="auth-label">
-                Enter OTP
-
+                6-Digit OTP
                 <div className="auth-input">
-                  <ShieldCheck size={18} />
-
+                  <KeyRound size={18} />
                   <input
                     type="text"
                     name="otp"
-                    placeholder="6-digit OTP"
-                    value={otp}
+                    placeholder="Enter 6-digit OTP"
+                    value={otpCode}
                     onChange={(e) => {
-                      setOtp(
-                        e.target.value
-                          .replace(/\D/g, "")
-                          .slice(0, 6)
-                      );
-
+                      setOtpCode(e.target.value);
                       setNotice("");
                     }}
                     maxLength={6}
-                    inputMode="numeric"
-                    pattern="[0-9]{6}"
-                    autoComplete="one-time-code"
+                    minLength={6}
                     required
                   />
                 </div>
               </label>
-
             ) : (
-
               <>
-                {/* USERNAME */}
+                {mode === "register" && (
+                  <label className="auth-label">
+                    Full Name
+                    <div className="auth-input">
+                      <User size={18} />
+                      <input
+                        name="name"
+                        placeholder="Enter your full name"
+                        value={form.name}
+                        onChange={update}
+                        required
+                      />
+                    </div>
+                  </label>
+                )}
+
                 <label className="auth-label">
-                  Username
-
+                  Email Address
                   <div className="auth-input">
-                    <User size={18} />
-
+                    <Mail size={18} />
                     <input
-                      type="text"
-                      name="username"
-                      placeholder="Enter your username"
-                      value={form.username}
+                      type="email"
+                      name="email"
+                      placeholder="name@example.com"
+                      value={form.email}
                       onChange={update}
-                      autoComplete="username"
                       required
                     />
                   </div>
                 </label>
 
-                {/* REGISTRATION FIELDS */}
-                {mode === "register" && (
-                  <>
-
-                    <label className="auth-label">
-                      Email Address
-
-                      <div className="auth-input">
-                        <Mail size={18} />
-
-                        <input
-                          type="email"
-                          name="email"
-                          placeholder="name@example.com"
-                          value={form.email}
-                          onChange={update}
-                          autoComplete="email"
-                          required
-                        />
-                      </div>
-                    </label>
-
-                    <label className="auth-label">
-                      Select Your Role
-
-                      <select
-                        name="role"
-                        value={form.role}
-                        onChange={update}
-                        className="auth-role"
-                      >
-                        <option value="STUDENT">
-                          Student
-                        </option>
-
-                        <option value="FACULTY">
-                          Faculty
-                        </option>
-
-                        <option value="PARENT">
-                          Parent
-                        </option>
-                      </select>
-                    </label>
-
-                  </>
-                )}
-
-                {/* PASSWORD */}
                 <label className="auth-label">
                   Password
-
                   <div className="auth-input">
                     <Lock size={18} />
-
                     <input
                       type={showPassword ? "text" : "password"}
                       name="password"
                       placeholder="Enter your password"
                       value={form.password}
                       onChange={update}
-                      autoComplete={
-                        mode === "login"
-                          ? "current-password"
-                          : "new-password"
-                      }
                       required
                       minLength={6}
                     />
-
                     <button
                       type="button"
                       className="auth-eye"
-                      onClick={() =>
-                        setShowPassword(!showPassword)
-                      }
+                      onClick={() => setShowPassword(!showPassword)}
                     >
-                      {showPassword
-                        ? <EyeOff size={18} />
-                        : <Eye size={18} />}
+                      {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                     </button>
-
                   </div>
                 </label>
 
+                <label className="auth-label">
+                  Select Your Role
+                  <select
+                    name="role"
+                    value={form.role}
+                    onChange={update}
+                    className="auth-role"
+                  >
+                    <option value="STUDENT">Student</option>
+                    <option value="FACULTY">Faculty</option>
+                    <option value="PARENT">Parent</option>
+                    <option value="ADMIN">Admin (Demo)</option>
+                  </select>
+                </label>
               </>
             )}
 
-            {/* SECURITY MESSAGE */}
             {mode === "login" && !otpStep && (
               <div className="auth-forgot">
-                <span>
-                  Secure {selectedPortal} Login
-                </span>
-
+                <span>Secure {selectedPortal} Login</span>
                 <ShieldCheck size={15} />
               </div>
             )}
 
-            {/* ERROR / SUCCESS MESSAGE */}
             {notice && (
-              <div
-                className="auth-notice"
-                role="alert"
-              >
+              <div className="auth-notice">
                 {notice}
               </div>
             )}
 
-            {/* SUBMIT BUTTON */}
-            <button
-              className="auth-submit"
-              type="submit"
-              disabled={
-                loading ||
-                (otpStep && otp.length !== 6)
-              }
-            >
+            <button className="auth-submit" type="submit" disabled={loading}>
               {loading
                 ? "Please wait..."
                 : otpStep
-                  ? "Verify OTP"
-                  : mode === "login"
-                    ? "Sign In"
-                    : "Create Account"}
-
-              {!loading && (
-                <ArrowRight size={18} />
-              )}
+                ? "Verify OTP"
+                : mode === "login"
+                ? "Sign In"
+                : "Create Account"}
+              <ArrowRight size={18} />
             </button>
 
+            {otpStep && (
+              <button
+                type="button"
+                className="auth-back-button"
+                onClick={() => {
+                  setOtpStep(false);
+                  setOtpCode("");
+                  setNotice("");
+                }}
+              >
+                Back to Login
+              </button>
+            )}
           </form>
 
-          {/* SWITCH LOGIN / REGISTER */}
           {!otpStep && (
             <div className="auth-switch">
-
               {mode === "login"
                 ? "Don't have an account?"
                 : "Already have an account?"}
-
               <button
                 onClick={() => {
-                  setMode(
-                    mode === "login"
-                      ? "register"
-                      : "login"
-                  );
-
+                  setMode(mode === "login" ? "register" : "login");
                   setNotice("");
                 }}
                 type="button"
               >
-                {mode === "login"
-                  ? "Register Now"
-                  : "Login"}
+                {mode === "login" ? "Register Now" : "Login"}
               </button>
-
             </div>
           )}
 
@@ -574,11 +395,8 @@ export default function AuthPage({ onLogin, selectedPortal, onBack }) {
             <ShieldCheck size={15} />
             Education Hub | {portalName}
           </div>
-
         </div>
-
       </div>
-
     </div>
   );
 }
