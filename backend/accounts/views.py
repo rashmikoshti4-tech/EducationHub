@@ -7,6 +7,13 @@ from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from .models import ParentStudentLink, User
+from rest_framework import generics, status
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+from rest_framework.views import APIView
+from .models import User
+from admissions.models import AdmissionBooking
+
 
 from .serializers import (
     AdminUserApprovalSerializer,
@@ -195,3 +202,86 @@ class ParentStudentLinkDeleteView(APIView):
 
         link.delete()
         return Response({"detail": "Parent-student link deleted."}, status=status.HTTP_200_OK)
+
+class PendingUserListView(APIView):
+    """GET /api/accounts/pending/?role=STUDENT"""
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        role = request.query_params.get("role", "").strip().upper()
+        queryset = User.objects.filter(approval_status=User.ApprovalStatus.PENDING_APPROVAL)
+        if role in [User.Role.STUDENT, User.Role.PARENT, User.Role.FACULTY]:
+            queryset = queryset.filter(role=role)
+
+        data = [
+            {
+                "id": u.id,
+                "username": u.username,
+                "email": u.email,
+                "role": u.role,
+                "approval_status": u.approval_status,
+                "institution": u.institution.name if u.institution else None,
+            }
+            for u in queryset
+        ]
+        return Response(data, status=status.HTTP_200_OK)
+
+
+# 2. Approve / Reject User
+class UserApprovalDecisionView(APIView):
+    """POST /api/accounts/users/<int:user_id>/decision/"""
+    permission_classes = [AllowAny]
+
+    def post(self, request, user_id):
+        action = request.data.get("action", "").strip().lower()
+        if action not in ["approve", "reject"]:
+            return Response(
+                {"detail": "action 'approve' athva 'reject' hovu joia."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user = User.objects.filter(id=user_id).first()
+        if not user:
+            return Response({"detail": "User malyo nathi."}, status=status.HTTP_404_NOT_FOUND)
+
+        if action == "approve":
+            user.approval_status = User.ApprovalStatus.APPROVED
+        else:
+            user.approval_status = User.ApprovalStatus.REJECTED
+
+        user.save()
+        return Response(
+            {
+                "id": user.id,
+                "username": user.username,
+                "role": user.role,
+                "approval_status": user.approval_status,
+            },
+            status=status.HTTP_200_OK,
+        )
+from admissions.models import AdmissionBooking
+
+class AdminPendingSummaryView(APIView):
+    """GET /api/accounts/pending-summary/"""
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        admissions_count = AdmissionBooking.objects.filter(status="Pending").count()
+        pending_users = User.objects.filter(
+            approval_status=User.ApprovalStatus.PENDING_APPROVAL
+        )
+
+        students_count = pending_users.filter(role=User.Role.STUDENT).count()
+        parents_count = pending_users.filter(role=User.Role.PARENT).count()
+        faculty_count = pending_users.filter(role=User.Role.FACULTY).count()
+
+        return Response(
+            {
+                "total_pending": admissions_count + students_count + parents_count + faculty_count,
+                "admissions": admissions_count,
+                "students": students_count,
+                "parents": parents_count,
+                "faculty": faculty_count,
+            },
+            status=status.HTTP_200_OK,
+        )
