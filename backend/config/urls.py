@@ -7,4 +7,5 @@ urlpatterns = [
     path("api/academics/", include("academics.urls")),
     path("api/feature/", include("feature.urls")),
     path("api/chat/", include("chat.urls")),
+    path('api/admissions/', include('admissions.urls')),
 ]

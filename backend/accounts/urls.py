@@ -1,5 +1,6 @@
 from django.urls import path
 from rest_framework_simplejwt.views import TokenRefreshView
+from .views import PendingUserListView, UserApprovalDecisionView
 from .views import (
     AdminUserApprovalView,
     LoginView,
@@ -10,6 +11,9 @@ from .views import (
     Verify2FAView,
     ParentStudentLinkDeleteView,
     ParentStudentLinkListCreateView,
+    AdminPendingSummaryView,
+    PendingUserListView,
+    UserApprovalDecisionView,
 )
 
 urlpatterns = [
@@ -29,5 +33,8 @@ urlpatterns = [
     path("parent-student-links/", ParentStudentLinkListCreateView.as_view(), name="parent-student-links"),
     # DELETE: remove link by ID (admin/faculty)
     path("parent-student-links/<int:link_id>/", ParentStudentLinkDeleteView.as_view(), name="parent-student-link-delete"),
+    path("pending/", PendingUserListView.as_view(), name="pending-users"),
+    path("users/<int:user_id>/decision/", UserApprovalDecisionView.as_view(), name="user-approval-decision"),
+    path("pending-summary/", AdminPendingSummaryView.as_view(), name="admin-pending-summary"),
 
 ]
