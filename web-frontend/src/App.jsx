@@ -1,5 +1,18 @@
 ﻿
 import { useState, useEffect } from "react";
+import {
+  LayoutDashboard,
+  GraduationCap,
+  Users,
+  ClipboardCheck,
+  CalendarCheck,
+  BookOpen,
+  FileText,
+  Bell,
+  CalendarDays,
+  Wallet,
+  LogOut,
+} from "lucide-react";
 
 import PortalSelection from "./components/PortalSelection";
 import AuthPage from "./components/AuthPage";
@@ -16,33 +29,33 @@ import AdminDashboard from "./pages/Admin/AdminDashboard";
 
 const portalMenus = {
   SCHOOL: [
-    { id: "admin-dash", label: "Admin Dashboard", icon: "≡ƒÅ½", roles: ["ADMIN"] },
-    { id: "faculty-dash", label: "Teacher Dashboard", icon: "≡ƒæ⌐ΓÇì≡ƒÅ½", roles: ["FACULTY"] },
-    { id: "student-dash", label: "Student Dashboard", icon: "≡ƒÄÆ", roles: ["STUDENT"] },
-    { id: "parent-dash", label: "Parent Dashboard", icon: "≡ƒæ¿ΓÇì≡ƒæ⌐ΓÇì≡ƒæº", roles: ["PARENT"] },
-    { id: "att-faculty", label: "Class Attendance", icon: "≡ƒôï", roles: ["ADMIN", "FACULTY"] },
-    { id: "att-student", label: "My Attendance", icon: "≡ƒôè", roles: ["STUDENT", "PARENT"] },
-    { id: "marks-faculty", label: "Marks Entry", icon: "≡ƒô¥", roles: ["ADMIN", "FACULTY"] },
-    { id: "result-admin", label: "Publish Report Cards", icon: "≡ƒôæ", roles: ["ADMIN"] },
-    { id: "result-student", label: "My Report Card", icon: "≡ƒÄô", roles: ["STUDENT", "PARENT"] },
-    { id: "notices", label: "School Circulars", icon: "≡ƒôó", roles: ["ADMIN", "FACULTY", "STUDENT", "PARENT"] },
-    { id: "leaves", label: "Leave Management", icon: "≡ƒôà", roles: ["ADMIN", "FACULTY", "STUDENT", "PARENT"] },
-    { id: "fees-audit", label: "Fees & Helpdesk", icon: "≡ƒÆ│", roles: ["ADMIN", "STUDENT", "PARENT"] }
+    { id: "admin-dash", label: "Admin Dashboard", icon: LayoutDashboard, roles: ["ADMIN"] },
+    { id: "faculty-dash", label: "Teacher Dashboard", icon: GraduationCap, roles: ["FACULTY"] },
+    { id: "student-dash", label: "Student Dashboard", icon: BookOpen, roles: ["STUDENT"] },
+    { id: "parent-dash", label: "Parent Dashboard", icon: Users, roles: ["PARENT"] },
+    { id: "att-faculty", label: "Class Attendance", icon: ClipboardCheck, roles: ["ADMIN", "FACULTY"] },
+    { id: "att-student", label: "My Attendance", icon: CalendarCheck, roles: ["STUDENT", "PARENT"] },
+    { id: "marks-faculty", label: "Marks Entry", icon: FileText, roles: ["ADMIN", "FACULTY"] },
+    { id: "result-admin", label: "Publish Report Cards", icon: FileText, roles: ["ADMIN"] },
+    { id: "result-student", label: "My Report Card", icon: BookOpen, roles: ["STUDENT", "PARENT"] },
+    { id: "notices", label: "School Circulars", icon: Bell, roles: ["ADMIN", "FACULTY", "STUDENT", "PARENT"] },
+    { id: "leaves", label: "Leave Management", icon: CalendarDays, roles: ["ADMIN", "FACULTY", "STUDENT", "PARENT"] },
+    { id: "fees-audit", label: "Fees & Helpdesk", icon: Wallet, roles: ["ADMIN", "STUDENT", "PARENT"] }
   ],
 
   COLLEGE: [
-    { id: "admin-dash", label: "Admin Dashboard", icon: "≡ƒÅó", roles: ["ADMIN"] },
-    { id: "faculty-dash", label: "Faculty Dashboard", icon: "≡ƒæ¿ΓÇì≡ƒÅ½", roles: ["FACULTY"] },
-    { id: "student-dash", label: "Student Dashboard", icon: "≡ƒÄô", roles: ["STUDENT"] },
-    { id: "parent-dash", label: "Parent Dashboard", icon: "≡ƒæ¿ΓÇì≡ƒæ⌐ΓÇì≡ƒæº", roles: ["PARENT"] },
-    { id: "att-faculty", label: "Attendance Management", icon: "≡ƒôï", roles: ["ADMIN", "FACULTY"] },
-    { id: "att-student", label: "My Attendance", icon: "≡ƒôè", roles: ["STUDENT", "PARENT"] },
-    { id: "marks-faculty", label: "Internal Marks Entry", icon: "≡ƒô¥", roles: ["ADMIN", "FACULTY"] },
-    { id: "result-admin", label: "Publish Semester Results", icon: "≡ƒôæ", roles: ["ADMIN"] },
-    { id: "result-student", label: "My Semester Result", icon: "≡ƒÄô", roles: ["STUDENT", "PARENT"] },
-    { id: "notices", label: "Campus Notices", icon: "≡ƒôó", roles: ["ADMIN", "FACULTY", "STUDENT", "PARENT"] },
-    { id: "leaves", label: "Leave Management", icon: "≡ƒôà", roles: ["ADMIN", "FACULTY", "STUDENT", "PARENT"] },
-    { id: "fees-audit", label: "Fees & Campus Helpdesk", icon: "≡ƒÆ│", roles: ["ADMIN", "STUDENT", "PARENT"] }
+    { id: "admin-dash", label: "Admin Dashboard", icon: LayoutDashboard, roles: ["ADMIN"] },
+    { id: "faculty-dash", label: "Faculty Dashboard", icon: GraduationCap, roles: ["FACULTY"] },
+    { id: "student-dash", label: "Student Dashboard", icon: BookOpen, roles: ["STUDENT"] },
+    { id: "parent-dash", label: "Parent Dashboard", icon: Users, roles: ["PARENT"] },
+    { id: "att-faculty", label: "Attendance Management", icon: ClipboardCheck, roles: ["ADMIN", "FACULTY"] },
+    { id: "att-student", label: "My Attendance", icon: CalendarCheck, roles: ["STUDENT", "PARENT"] },
+    { id: "marks-faculty", label: "Internal Marks Entry", icon: FileText, roles: ["ADMIN", "FACULTY"] },
+    { id: "result-admin", label: "Publish Semester Results", icon: FileText, roles: ["ADMIN"] },
+    { id: "result-student", label: "My Semester Result", icon: BookOpen, roles: ["STUDENT", "PARENT"] },
+    { id: "notices", label: "Campus Notices", icon: Bell, roles: ["ADMIN", "FACULTY", "STUDENT", "PARENT"] },
+    { id: "leaves", label: "Leave Management", icon: CalendarDays, roles: ["ADMIN", "FACULTY", "STUDENT", "PARENT"] },
+    { id: "fees-audit", label: "Fees & Campus Helpdesk", icon: Wallet, roles: ["ADMIN", "STUDENT", "PARENT"] }
   ]
 };
 
@@ -67,6 +80,14 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState(null);
   const [activeTab, setActiveTab] = useState("admin-dash");
   const [checkingAuth, setCheckingAuth] = useState(true);
+
+  // Clear all saved session data
+  const clearSession = () => {
+    localStorage.removeItem("accessToken");
+    localStorage.removeItem("refreshToken");
+    localStorage.removeItem("user");
+    localStorage.removeItem("selectedPortal");
+  };
 
   // Restore login session when the page refreshes
   useEffect(() => {
@@ -101,8 +122,7 @@ export default function App() {
             throw error;
           }
 
-          const refreshResponse =
-            await authApi.refreshToken(refreshToken);
+          const refreshResponse = await authApi.refreshToken(refreshToken);
 
           if (!refreshResponse.data.access) {
             throw new Error("Access token refresh failed.");
@@ -153,14 +173,6 @@ export default function App() {
       isMounted = false;
     };
   }, []);
-
-  // Clear all saved session data
-  const clearSession = () => {
-    localStorage.removeItem("accessToken");
-    localStorage.removeItem("refreshToken");
-    localStorage.removeItem("user");
-    localStorage.removeItem("selectedPortal");
-  };
 
   // Handle successful backend login
   const handleLogin = (role, portal, user) => {
@@ -390,8 +402,17 @@ export default function App() {
             borderBottom: "1px solid rgba(255,255,255,0.15)"
           }}
         >
-          <div style={{ fontSize: "23px", fontWeight: "800" }}>
-            ≡ƒÄô Education Hub
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "10px",
+              fontSize: "23px",
+              fontWeight: "800"
+            }}
+          >
+            <GraduationCap size={28} color="#93c5fd" />
+            <span>Education Hub</span>
           </div>
 
           <div
@@ -434,7 +455,7 @@ export default function App() {
           </div>
         </div>
 
-        {/* Navigation */}
+        {/* Navigation Heading */}
         <div
           style={{
             fontSize: "11px",
@@ -447,6 +468,7 @@ export default function App() {
           MAIN MENU
         </div>
 
+        {/* Navigation */}
         <nav
           style={{
             display: "flex",
@@ -454,34 +476,38 @@ export default function App() {
             gap: "7px"
           }}
         >
-          {availableTabs.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              style={{
-                width: "100%",
-                display: "flex",
-                alignItems: "center",
-                gap: "12px",
-                padding: "12px 13px",
-                border: "none",
-                borderRadius: "8px",
-                cursor: "pointer",
-                textAlign: "left",
-                fontSize: "13px",
-                fontWeight: currentTab === tab.id ? "700" : "500",
-                color: "#ffffff",
-                background:
-                  currentTab === tab.id
-                    ? "#2563eb"
-                    : "transparent"
-              }}
-            >
-              <span style={{ fontSize: "17px" }}>{tab.icon}</span>
-              <span>{tab.label}</span>
-            </button>
-          ))}
+          {availableTabs.map((tab) => {
+            const Icon = tab.icon;
+
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                style={{
+                  width: "100%",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "12px",
+                  padding: "12px 13px",
+                  border: "none",
+                  borderRadius: "8px",
+                  cursor: "pointer",
+                  textAlign: "left",
+                  fontSize: "13px",
+                  fontWeight: currentTab === tab.id ? "700" : "500",
+                  color: "#ffffff",
+                  background:
+                    currentTab === tab.id
+                      ? "#2563eb"
+                      : "transparent"
+                }}
+              >
+                <Icon size={19} strokeWidth={2} />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
         </nav>
 
         {/* Logout */}
@@ -498,10 +524,15 @@ export default function App() {
               borderRadius: "8px",
               fontWeight: "700",
               cursor: "pointer",
-              fontSize: "14px"
+              fontSize: "14px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "9px"
             }}
           >
-            Γå¬ Logout
+            <LogOut size={17} />
+            Logout
           </button>
         </div>
       </aside>
