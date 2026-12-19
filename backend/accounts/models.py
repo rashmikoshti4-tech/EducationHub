@@ -2,6 +2,7 @@ from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.utils import timezone
 
+
 class Institution(models.Model):
     MODE_CHOICES = (
         ("SCHOOL", "School"),
@@ -46,6 +47,13 @@ class User(AbstractUser):
         blank=True,
         related_name="users",
     )
+    student_id = models.CharField(
+        max_length=50,
+        unique=True,
+        null=True,
+        blank=True,
+        db_index=True,
+    )
 
     def save(self, *args, **kwargs):
         if self.is_superuser:
@@ -77,7 +85,8 @@ class ParentStudentLink(models.Model):
 
     def __str__(self):
         return f"{self.parent.username} -> {self.student.username}"
-        
+
+
 class LoginOTP(models.Model):
     user = models.ForeignKey(
         User,

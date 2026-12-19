@@ -15,7 +15,9 @@ api.interceptors.request.use((config) => {
 
   if (!isAuthPublicRoute) {
     const token =
-      localStorage.getItem("access_token") || localStorage.getItem("token");
+      localStorage.getItem("accessToken") ||
+      localStorage.getItem("access_token") ||
+      localStorage.getItem("token");
 
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
@@ -42,6 +44,32 @@ export const authApi = {
     api.post("/api/auth/logout/", {
       refresh: refreshToken,
     }),
+};
+
+// Admin APIs
+export const adminApi = {
+  getPendingSummary: () => api.get("/api/auth/pending-summary/"),
+
+  getPendingUsers: (params = {}) =>
+    api.get("/api/auth/users/pending/", { params }),
+
+  approveUser: (userId, payload = {}) =>
+    api.post(`/api/auth/users/${userId}/approve/`, payload),
+
+  decideUser: (userId, payload) =>
+    api.post(`/api/auth/users/${userId}/decision/`, payload),
+
+  getParentStudentLinks: (params = {}) =>
+    api.get("/api/auth/parent-student-links/", { params }),
+
+  createParentStudentLink: (payload) =>
+    api.post("/api/auth/parent-student-links/", payload),
+
+  updateParentStudentLink: (linkId, payload) =>
+    api.patch(`/api/auth/parent-student-links/${linkId}/`, payload),
+
+  deleteParentStudentLink: (linkId) =>
+    api.delete(`/api/auth/parent-student-links/${linkId}/`),
 };
 
 // Attendance APIs

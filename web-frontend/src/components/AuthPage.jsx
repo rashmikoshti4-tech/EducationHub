@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
   GraduationCap, Mail, Lock, User, Eye, EyeOff,
-  ArrowRight, BookOpen, ShieldCheck, Users, ArrowLeft, KeyRound
+  ArrowRight, BookOpen, ShieldCheck, Users, ArrowLeft, KeyRound, IdCard
 } from "lucide-react";
 import { authApi } from "../services/api";
 import api from "../services/api";
@@ -22,6 +22,8 @@ export default function AuthPage({ onLogin, selectedPortal, onBack }) {
     email: "",
     password: "",
     role: "STUDENT",
+    studentId: "",
+    linkedStudentId: "",
   });
 
   const portalName =
@@ -68,14 +70,23 @@ export default function AuthPage({ onLogin, selectedPortal, onBack }) {
       }
 
       if (mode === "register") {
-        await authApi.register({
+        const payload = {
           full_name: form.name.trim(),
           username: form.email.split("@")[0].trim(),
           email: form.email.trim(),
           password: form.password,
           role: form.role,
           institution_type: selectedPortal,
-        });
+        };
+
+        if (form.role === "STUDENT") {
+          payload.student_id = form.studentId.trim();
+        }
+        if (form.role === "PARENT") {
+          payload.linked_student_id = form.linkedStudentId.trim();
+        }
+
+        await authApi.register(payload);
         setNotice(
           "Registration submitted! Your account is pending admin approval."
         );
@@ -83,22 +94,28 @@ export default function AuthPage({ onLogin, selectedPortal, onBack }) {
       }
 
       const rawIdentifier = form.email.trim();
-      const derivedUsername = rawIdentifier.includes("@")
-        ? rawIdentifier.split("@")[0].trim()
-        : rawIdentifier;
-
-      const res = await authApi.login({
-        username: derivedUsername,
+      const loginPayload = {
+        portal: "NORMAL",
+        identifier: rawIdentifier,
+        email: rawIdentifier.includes("@") ? rawIdentifier : "",
         password: form.password,
-      });
+      };
 
+      if (form.role === "STUDENT") {
+        loginPayload.student_id = form.studentId.trim();
+      }
+      if (form.role === "PARENT") {
+        loginPayload.linked_student_id = form.linkedStudentId.trim();
+      }
+
+      const res = await authApi.login(loginPayload);
       const data = res.data || {};
       if (data.otp_required) {
-        setOtpUsername(data.username || derivedUsername);
+        setOtpUsername(data.username || rawIdentifier);
         setOtpCode("");
         setOtpStep(true);
         setNotice(
-          data.message || "2FA OTP sent. Enter the 6-digit OTP to continue."
+          data.message || "2FA OTP sent to your email. Enter the 6-digit OTP."
         );
         return;
       }
@@ -264,6 +281,20 @@ export default function AuthPage({ onLogin, selectedPortal, onBack }) {
               </label>
             ) : (
               <>
+                <label className="auth-label">
+                  Select Your Role
+                  <select
+                    name="role"
+                    value={form.role}
+                    onChange={update}
+                    className="auth-role"
+                  >
+                    <option value="STUDENT">Student</option>
+                    <option value="FACULTY">Faculty</option>
+                    <option value="PARENT">Parent</option>
+                  </select>
+                </label>
+
                 {mode === "register" && (
                   <label className="auth-label">
                     Full Name
@@ -318,20 +349,39 @@ export default function AuthPage({ onLogin, selectedPortal, onBack }) {
                   </div>
                 </label>
 
-                <label className="auth-label">
-                  Select Your Role
-                  <select
-                    name="role"
-                    value={form.role}
-                    onChange={update}
-                    className="auth-role"
-                  >
-                    <option value="STUDENT">Student</option>
-                    <option value="FACULTY">Faculty</option>
-                    <option value="PARENT">Parent</option>
-                    <option value="ADMIN">Admin (Demo)</option>
-                  </select>
-                </label>
+                {form.role === "STUDENT" && (
+                  <label className="auth-label">
+                    Student ID
+                    <div className="auth-input">
+                      <IdCard size={18} />
+                      <input
+                        type="text"
+                        name="studentId"
+                        placeholder="e.g. STU-2026-001"
+                        value={form.studentId}
+                        onChange={update}
+                        required
+                      />
+                    </div>
+                  </label>
+                )}
+
+                {form.role === "PARENT" && (
+                  <label className="auth-label">
+                    Linked Student ID
+                    <div className="auth-input">
+                      <IdCard size={18} />
+                      <input
+                        type="text"
+                        name="linkedStudentId"
+                        placeholder="Enter child's Student ID"
+                        value={form.linkedStudentId}
+                        onChange={update}
+                        required
+                      />
+                    </div>
+                  </label>
+                )}
               </>
             )}
 
@@ -388,6 +438,13 @@ export default function AuthPage({ onLogin, selectedPortal, onBack }) {
               >
                 {mode === "login" ? "Register Now" : "Login"}
               </button>
+            </div>
+          )}
+
+          {!otpStep && (
+            <div className="auth-switch">
+              Administrator?
+              <a href="/admin-login">Admin Portal</a>
             </div>
           )}
 
