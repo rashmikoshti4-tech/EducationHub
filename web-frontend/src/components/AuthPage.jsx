@@ -5,7 +5,7 @@ import {
 } from "lucide-react";
 import { authApi } from "../services/api";
 import api from "../services/api";
-import "./AuthPage.css";
+import "../styles/AuthPage.css";
 
 export default function AuthPage({ onLogin, selectedPortal, onBack }) {
   const [mode, setMode] = useState("login");

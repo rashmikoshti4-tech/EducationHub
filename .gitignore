@@ -1,0 +1,23 @@
+# Environment secrets
+.env
+.env.*
+!.env.example
+backend/.env
+web-frontend/.env
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+venv312/
+.venv/
+
+# Backup files
+*.backup
+
+# Frontend
+node_modules/
+dist/
+
+# IDE
+.vscode/

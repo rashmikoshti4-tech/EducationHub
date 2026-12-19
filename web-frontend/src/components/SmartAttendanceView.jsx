@@ -4,7 +4,7 @@ import {
   mockStudentsForAttendance,
   mockStudentAttendanceSummary,
 } from "../mock/campusMockData";
-import "./SmartAttendanceView.css";
+import "../styles/SmartAttendanceView.css";
 
 const mockDayWiseRecords = [
   { date: "2026-12-10", subject: "Data Structures", status: "Present" },

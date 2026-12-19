@@ -10,7 +10,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { adminApi } from "../services/api";
-import "./UserApproval.css";
+import "../styles/UserApproval.css";
 
 const normalizeUsersResponse = (data) => {
   if (Array.isArray(data)) return data;

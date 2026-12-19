@@ -6,7 +6,7 @@ import {
   mockAuditLogs,
 } from "../mock/campusMockData";
 import { createFeeRecord, getFeeRecords } from "../services/api";
-import "./FeesHelpdeskAuditView.css";
+import "../styles/FeesHelpdeskAuditView.css";
 
 export default function FeesHelpdeskAuditView() {
   const [records, setRecords] = useState([]);

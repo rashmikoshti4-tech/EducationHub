@@ -1,7 +1,7 @@
 
 import React from "react";
 import { School, GraduationCap, ArrowRight } from "lucide-react";
-import "./PortalSelection.css";
+import "../styles/PortalSelection.css";
 
 export default function PortalSelection({ onSelect }) {
   return (

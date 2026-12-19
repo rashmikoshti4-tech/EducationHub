@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 
 import { mockStudentAttendanceSummary } from "../mock/campusMockData";
-import "./StudentParentDashboard.css";
+import "../styles/StudentParentDashboard.css";
 
 const latestMarks = [
   { id: 1, subject: "Data Structures", exam: "Mid Term", marks: "24 / 30" },

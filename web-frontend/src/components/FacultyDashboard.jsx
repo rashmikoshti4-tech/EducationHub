@@ -17,7 +17,7 @@ import {
   GraduationCap
 } from "lucide-react";
 
-import "./FacultyDashboard.css";
+import "../styles/FacultyDashboard.css";
 
 function FacultyDashboard({ onOpenAttendance }) {
   const pendingAttendanceClasses = mockLecturesToday.filter(

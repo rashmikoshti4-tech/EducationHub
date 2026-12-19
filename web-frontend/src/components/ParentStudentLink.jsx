@@ -11,7 +11,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { adminApi } from "../services/api";
-import "./ParentStudentLink.css";
+import "../styles/ParentStudentLink.css";
 
 const defaultParents = [
   { id: 1, name: "Rajesh Sharma", email: "rajesh@gmail.com" },

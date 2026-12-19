@@ -5,7 +5,7 @@ import {
   getLeaveRequests,
   updateLeaveStatus,
 } from "../services/api";
-import "./LeaveManagementView.css";
+import "../styles/LeaveManagementView.css";
 
 export default function LeaveManagementView() {
   const [leaves, setLeaves] = useState([]);
