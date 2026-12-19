@@ -12,7 +12,7 @@ import {
   ResponsiveContainer
 } from "recharts";
 
-import "./AdminDashboard.css";
+import "../../styles/AdminDashboard.css";
 import UserApproval from "../../components/UserApproval";
 import ParentStudentLink from "../../components/ParentStudentLink";
 const performance = [

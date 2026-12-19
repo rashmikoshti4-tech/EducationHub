@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ShieldCheck, User, Mail, Lock, KeyRound, ArrowRight } from "lucide-react";
 import api, { authApi } from "../services/api";
-import "./AuthPage.css";
+import "../styles/AuthPage.css";
 
 export default function AdminLoginPage({ onLogin, selectedPortal = "SCHOOL" }) {
   const [form, setForm] = useState({

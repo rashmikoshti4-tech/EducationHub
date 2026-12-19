@@ -7,7 +7,7 @@ import {
   selectAllNotices,
   toggleNoticeTick,
 } from "../services/api";
-import "./TargetedNoticeBoard.css";
+import "../styles/TargetedNoticeBoard.css";
 
 const audienceOptions = [
   { value: "ALL", label: "All" },

@@ -9,7 +9,7 @@ import {
   downloadMarksheetPdf,
 } from "../services/api";
 
-import "./MarksAndResultView.css";
+import "../styles/MarksAndResultView.css";
 
 export default function MarksAndResultView({ viewRole = "faculty" }) {
   const [records, setRecords] = useState([]);
